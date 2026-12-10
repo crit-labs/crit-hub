@@ -1,0 +1,122 @@
+# yaml-language-server: $schema=../../../schemas/card.schema.json
+title: mtp-rate-captured-2k-chunks
+summary: Qwen4-35B-A3B NVFP4, speed, FP8 trunk, NVFP4 experts, MTP drafts at a rate width, captured 2K prompt chunks, 200K
+origin: crit
+contributor:
+  name: crit-labs
+  repository: https://github.com/crit-labs/crit
+license: Apache-2.0
+features:
+- openai-api
+- tool-calls
+- speculative
+source:
+  repository: https://github.com/crit-labs/crit-engines
+  revision: 75a49f76481f845423d532fe967cc6f7caadcdb2
+  path: mtp-rate-captured-2k-chunks
+requirements:
+  platforms:
+  - wsl2
+  gpu_arch:
+  - sm_120a
+  gpu_memory_gb: 32
+  cuda: '13.1'
+  runtime: crit Core plugin package, crit 0.29.0, torch 2.14.1+cu130, Triton 3.8.0
+checkpoints:
+  qwen4-35b-a3b@NVFP4:
+    repository: RadixArk/Qwen4-35B-A3B-NVFP4
+    revision: b5e5f103d0413640b83981af5b9cb932fd0e6d53
+built:
+  hours: 8.325
+  agent_tokens: 96370544
+  api_usd: 28.9834
+  agent: Claude Code
+  candidates: 12
+results:
+- gpu: rtx5090
+  model: qwen4-35b-a3b@NVFP4
+  track: closed
+  measured_with: crit-eval-v0.10.0
+  measured_on: '2026-12-09'
+  quality_mode: speed
+  exactness:
+    decode: repeatable
+    prompt: repeatable
+  hardware: Ubuntu 24.04.4 LTS (WSL); AMD Ryzen 5 9600 6-Core Processor (6/12 cores); 79 GiB RAM; NVIDIA GeForce RTX 5090 32 GiB, PCIe 4.0 x16 (GPU supports 5.0)
+  stats:
+    decode_tok_s: 439.8
+    prefill_tok_s: 9680
+    ttft_ms: 161
+    ppl:
+      vs_reference: 1.062
+    kld_mean: 0.48
+    context_tokens: 200000
+  more:
+    greedy_decode_tok_s: 410.8
+    long_context_decode_tok_s: 393.4
+    heldout_decode_tok_s: 208.6
+    quality_budget_pct: 79.5
+  throughput:
+  - concurrency: 1
+    tok_s: 319.4
+  - concurrency: 2
+    tok_s: 455.2
+  - concurrency: 4
+    tok_s: 576.5
+  evidence:
+  - file: evidence/crit-eval.json
+    sha256: 5d478165123fee0b5c29b8857b5f9d612a2fc2714bd191184970747c1e4e52b1
+readme:
+  intro: |
+    - A crit plugin package for Qwen4-35B-A3B, a hybrid of 30 gated delta-rule layers and 10 gated block-sparse attention layers over hyper-connection residual streams, with a mixture of experts and a multi-token-prediction layer; the plugins are copies of crit's library (model plugin `qwen4-moe-model` over the models core `model-template`), three of them with changes written for this engine
+    - Runs RadixArk's NVFP4 checkpoint on one 32 GB GPU, judged in crit Eval's `speed` quality mode with exactness relaxed
+    - FP8 trunk (the 16-bit matrices held in FP8 per channel, W8A8), NVFP4 experts W4A4 on grouped-experts, the head in NVFP4 weight-only
+    - The checkpoint's own MTP layer drafts, its width chosen per round by a rate policy over captured widths 1 to 5 (3.72 tokens a round sampled)
+    - 2,048-token prompt chunks, each captured as a CUDA graph (buckets 32 to 2,048), on the exact recurrence scan
+    - 200,000 tokens of context, FP8 KV rows; closed track
+  design: |
+    | Slot | Plugin and settings |
+    | --- | --- |
+    | Model | `qwen4-moe-model` over `model-template`: the MTP layer drafting (`mtp: true`, `width_policy: rate`, `widths: 1,2,3,4,5`), 2,048-token prompt chunks (`prefill_chunk: 2048`) captured as CUDA graphs (`prompt_buckets: 32,64,128,256,512,1024,2048`); a captured chunk returns the residual streams beside the head rows, so the MTP layer reads them (`chunk_streams`, written for this engine) |
+    | Experts | `grouped-experts`: the stored NVFP4 experts W4A4, the one-launch FP4 layer in decode; `expert-tensors`; `topk-router`: softmax scores, renormalized; the MTP layer's BF16 expert stacks re-encoded to the slot's NVFP4 at load (written for this engine) |
+    | Projections | `quantized-projections`: the 16-bit trunk matrices (attention, delta-rule, shared experts, hyper-connections, indexer) held in FP8 per channel, the head in NVFP4 weight-only, FP8 prompt rows (`prompt: fp8`) |
+    | Embeddings and placement | `lookup-table-rows` (the n-gram tables in host memory); `device-placement`: tables off the device |
+    | KV cache and attention | `attention-state`: elastic FP8 rows (14,256 bytes a token); `partitioned-attention` |
+    | Recurrence | `sequential-recurrence`, elastic, every prompt chunk on the exact scan (`exact_rows: 2048`); `recurrent-state-recovery` |
+    | Norms | `fused-norms`: an experts block's combine runs in the norm after it |
+    | Drafting and sampling | `greedy-head-drafter` and `chain-verifier`; `token-constraints` in Core's native sampler (`draw: inverse`) |
+  measured: |
+    - crit Eval (crit-eval-v0.10.0) of sealed candidate-0012 of run-20261208T234613Z-56a38278, served by `crit serve` from the sealed run, at 200,000 tokens of context, closed track; the run's own certified Eval measured 442.1 tok/s decode, 9,824 tok/s prefill and a 161 ms first token
+    - Decode is sampled at the model's generation_config (temperature 1.0, top_p 0.95, top_k 20): 440 tok/s at about 3.7 tokens a round, 79% of its 562 tok/s ceiling in the certified Eval; a model pass takes 6.29 ms against a 3.82 ms bandwidth floor
+    - Prefill 9,824 tok/s and a 161 ms geometric-mean first token (chat 51 ms, code 50 ms, agent-long 1.43 s); a follow-up turn's first token after 84 ms from the prompt cache
+    - Against the build's first measured candidate (library plugins, 2026-12-09): decode +10.5% (400 to 442 tok/s), prefill +107% (4,754 to 9,824 tok/s), first token -54% (354 to 161 ms), 4 clients +75% (309 to 540 tok/s)
+    - 2,048-token prompt chunks doubled prefill over 512; capturing every chunk as a CUDA graph cut the first token from 252 to 167 ms, buckets up to 2,048 another 9.5% on long prompts; the rate width policy +1.5% decode over a fixed width
+    - Long context (certified Eval): 487 tok/s at 32K, 380 tok/s at 200K
+    - Measured and left out: the DFlash2 drafter (-14.6% decode), a 32K draft vocabulary (-15.5%), a race draw in sampling (-1.2% decode, -6.5% first token)
+  checks: |
+    - **Gates:** this Eval passed coverage, repeatable, request history, prompt cache, quality (79.5% of the drift budget), sampling, capacity at 200,000 tokens, retrieval, concurrency and host quiet; lower context and generality are unmeasured on a served engine without a baseline
+    - **Certified Eval:** the run's certified Eval passed every gate but generality, which it failed against the build's plugin-round candidate: held-out decode 7.5% slower (Japanese -24%, Hindi -27%) while the suite got 10.5% faster
+    - **Closed track:** the quality mode at its protocol budget, one engine load, and the checkpoint's own MTP layer as its only drafter
+    - **Functional:** `crit run serve --check` passed the plugin tests, the serving checks, crit smoke at 200,000 and 49,152 tokens, a 200,000-token prompt, step memory and memory returned at close
+    - **Concurrency:** 1, 2 and 4 clients, every reply equal to the serial one
+    - **Switching:** a served candidate switch, this engine to another candidate and back, returned the same greedy reply
+  limits: |
+    - Held-out languages decode slower than the suite: 209 to 290 tok/s across two Evals, and 7.5% below the build's plugin-round candidate, the drafting tuned on the suite's prompts
+    - Quality mode speed: the FP8 trunk and the NVFP4 head change the model's arithmetic; the worst path uses 79.5% of the drift budget (top-1 agreement 0.78 on it)
+    - A prompt that fills 200,000 tokens gets its first token after about 21 s
+    - Four clients reach 540 to 577 tok/s, about 64% of their ceiling: each client verifies its own MTP chain
+    - Serves the text path only; the vision tower is not loaded
+    - Measured on crit's pre-release tree that became 0.29.0 (its Core and kernels are in 0.29.0); tested only on WSL2 Ubuntu 24.04 with torch 2.14.1+cu130, Triton 3.8.0 and the CUDA 13.1 toolkit, on one RTX 5090
+  build_and_chat: |
+    ```sh
+    git clone https://github.com/crit-labs/crit-engines && git -C crit-engines checkout 75a49f76481f845423d532fe967cc6f7caadcdb2
+    crit pull crit-labs/mtp-rate-captured-2k-chunks
+    crit serve --engine crit-labs/mtp-rate-captured-2k-chunks
+    ```
+
+    - `engine/` is a plugin package: crit's plugin loader assembles it from `engine/configuration.json`, and crit's kernels compile at load
+    - Needs a Python environment with crit 0.29.0, torch 2.14.1+cu130 and Triton 3.8.0
+    - Check the checkpoint from a crit-hub checkout: `python -B tools/verify_model.py engines/crit-labs/mtp-rate-captured-2k-chunks /path/to/checkpoint`
+    - Chat at `http://127.0.0.1:8000/v1` (OpenAI-compatible)
+  credits: |
+    Credits and licenses are in [THIRD_PARTY.md](https://github.com/crit-labs/crit-engines/blob/75a49f76481f845423d532fe967cc6f7caadcdb2/mtp-rate-captured-2k-chunks/THIRD_PARTY.md) and [LICENSES.txt](https://github.com/crit-labs/crit-engines/blob/75a49f76481f845423d532fe967cc6f7caadcdb2/mtp-rate-captured-2k-chunks/LICENSES.txt), next to the source. The checkpoint is under the Apache-2.0 license.

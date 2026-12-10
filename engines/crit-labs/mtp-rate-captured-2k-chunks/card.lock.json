@@ -1,0 +1,223 @@
+{
+  "checkpoints": {
+    "qwen4-35b-a3b@NVFP4": {
+      "repository": "RadixArk/Qwen4-35B-A3B-NVFP4",
+      "revision": "b5e5f103d0413640b83981af5b9cb932fd0e6d53",
+      "files": [
+        {
+          "path": "LICENSE",
+          "bytes": 11544,
+          "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
+        },
+        {
+          "path": "README-tokenizer.md",
+          "bytes": 7431,
+          "sha256": "2470b1f6cfb53ba6315270c97cf290e8cd5458a491cc5cd5a47c64709428df75"
+        },
+        {
+          "path": "README.md",
+          "bytes": 7099,
+          "sha256": "d0d5ea8db615468f501e86ffd82161b54f0aa2dbccf68913ab9e245abe8bb969"
+        },
+        {
+          "path": "chat_template.jinja",
+          "bytes": 11897,
+          "sha256": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+        },
+        {
+          "path": "config.json",
+          "bytes": 26083,
+          "sha256": "a8ef46632c62dbc4a69372d806da844df0a7add1da899a8c9d4b973666f684e7"
+        },
+        {
+          "path": "configuration.json",
+          "bytes": 29,
+          "sha256": "8fa209ef18ac53dea0c47cf8d6f4e92c907565a4971bee413c1772e314a251fa"
+        },
+        {
+          "path": "encoding_qwen4.py",
+          "bytes": 32745,
+          "sha256": "65b904c1196040fce39387469b9c94a80d005a031eef441fdcdc282f2ee50ad7"
+        },
+        {
+          "path": "generation_config.json",
+          "bytes": 201,
+          "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc"
+        },
+        {
+          "path": "hf_quant_config.json",
+          "bytes": 19278,
+          "sha256": "dacf3dea8f63a9bc102a4b87368266b19af6a5d1a15284921ce8e1f2902fe228"
+        },
+        {
+          "path": "merges.txt",
+          "bytes": 3600846,
+          "sha256": "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+        },
+        {
+          "path": "model-00001-of-00011.safetensors",
+          "bytes": 4320101152,
+          "sha256": "566336d97ebfd9aeb83093cf024d40a73240790201dc6c4010e3aa442f189f63"
+        },
+        {
+          "path": "model-00002-of-00011.safetensors",
+          "bytes": 4320101160,
+          "sha256": "8cb0444328c504137fca8ade50c3b4a9f6220cdd94c4a41e25a0bd77d30d5ab5"
+        },
+        {
+          "path": "model-00003-of-00011.safetensors",
+          "bytes": 4320101160,
+          "sha256": "af172e98b6e71431dcaf0ce3c54c418af3b5771703d15d6bb11c19e52de9d35a"
+        },
+        {
+          "path": "model-00004-of-00011.safetensors",
+          "bytes": 4320101168,
+          "sha256": "082608a9178ef1ef898637e4efcdf538db94a22257f704cc9d359254e13950f3"
+        },
+        {
+          "path": "model-00005-of-00011.safetensors",
+          "bytes": 3200074952,
+          "sha256": "8fbb9547980711d6650a4711561d72df9495c657912726d5c567cf24070a970b"
+        },
+        {
+          "path": "model-00006-of-00011.safetensors",
+          "bytes": 5001858732,
+          "sha256": "ffb28872f4e6b7ded5d607543b3efe7a2e4227997cd6688b8d3a22da18c4899f"
+        },
+        {
+          "path": "model-00007-of-00011.safetensors",
+          "bytes": 5003655704,
+          "sha256": "a9c6ee89bdf9226257a667c6dde66d8a9ae981f1ae8282a8c8937439642b5bd3"
+        },
+        {
+          "path": "model-00008-of-00011.safetensors",
+          "bytes": 4985053736,
+          "sha256": "44312db528b88f06f84f33a2b18a5c8635ecbfa9d56fbfb10ab4474d2564239d"
+        },
+        {
+          "path": "model-00009-of-00011.safetensors",
+          "bytes": 5003360472,
+          "sha256": "268bd47f06b70c160ecd70a151e2ed5cc18c30af3c3b3f939b7841445fc8a307"
+        },
+        {
+          "path": "model-00010-of-00011.safetensors",
+          "bytes": 4783456968,
+          "sha256": "090252248c2837f16c172572f091256ec74f6af20f6911c111b66f9273f3168e"
+        },
+        {
+          "path": "model-00011-of-00011.safetensors",
+          "bytes": 1620050576,
+          "sha256": "367f88bb517355a26207ba4414cec3eca215340f5c0816bf7f2e21a9f29dade5"
+        },
+        {
+          "path": "model.safetensors.index.json",
+          "bytes": 13708825,
+          "sha256": "d9a3a102b669ec1be69fb9fd532e4f8dab63a6505240c677ae3a276ab215294c"
+        },
+        {
+          "path": "preprocessor_config.json",
+          "bytes": 476,
+          "sha256": "87f21cf5bc2c54d3932ae6f9c1a7a7bae4fa08f622a78b92242ff291f1aaad3b"
+        },
+        {
+          "path": "processing_qwen4.py",
+          "bytes": 31336,
+          "sha256": "8dc71255f89c3011b1b5ff58fc273b924c758a7cc08b80655a319d41b582bef8"
+        },
+        {
+          "path": "processor_config.json",
+          "bytes": 132,
+          "sha256": "7d9a7834fe6f1b1510142f99002d51cef1654761976925642f08997b4dc276af"
+        },
+        {
+          "path": "qwen4_detector.py",
+          "bytes": 7781,
+          "sha256": "c2d6667ed07497bda43030ad7e5b971d5248dd36a1e95f85fa2d80c8f42c3e05"
+        },
+        {
+          "path": "test_compat_tool_order.py",
+          "bytes": 10286,
+          "sha256": "6c02c514b97a609ed7274b633ec3bd6cf05460b8c5cad89e68c29768af879426"
+        },
+        {
+          "path": "test_tokenization_qwen4.py",
+          "bytes": 4003,
+          "sha256": "c9d7e9943b01edd2540d3bf4fe5e0bab5a19913845ee8bee9ead916b2a9adb44"
+        },
+        {
+          "path": "tiktoken.model",
+          "bytes": 4827458,
+          "sha256": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315"
+        },
+        {
+          "path": "tokenization_qwen4.py",
+          "bytes": 14766,
+          "sha256": "ce4252e2cbc736892abbb28b20270c3aa72246c42699367d926de1128e6eaa18"
+        },
+        {
+          "path": "tokenizer-compat/chat_template.jinja",
+          "bytes": 11897,
+          "sha256": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+        },
+        {
+          "path": "tokenizer-compat/merges.txt",
+          "bytes": 3600846,
+          "sha256": "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+        },
+        {
+          "path": "tokenizer-compat/tokenizer.json",
+          "bytes": 13305274,
+          "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+        },
+        {
+          "path": "tokenizer-compat/tokenizer_config.json",
+          "bytes": 8645,
+          "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+        },
+        {
+          "path": "tokenizer-compat/vocab.json",
+          "bytes": 6970804,
+          "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+        },
+        {
+          "path": "tokenizer.json",
+          "bytes": 13305274,
+          "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "bytes": 8645,
+          "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+        },
+        {
+          "path": "tokenizer_config.remote-code.json",
+          "bytes": 7334,
+          "sha256": "905ca410d792e6ac350c8b3047f49ea51ab5e9a2e83f054226a68cf458112d15"
+        },
+        {
+          "path": "video_preprocessor_config.json",
+          "bytes": 471,
+          "sha256": "c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41b7ddabe399c1628a85a"
+        },
+        {
+          "path": "vocab.json",
+          "bytes": 6970804,
+          "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+        }
+      ],
+      "run_model_manifest_sha256": "1459c8e14c8686d16e62302365e2feaffeb7d0e0fd1cf602ac999f1dcf885f56"
+    }
+  },
+  "provenance": {
+    "run_id": "run-20261208T234613Z-56a38278",
+    "candidate_id": "candidate-0012",
+    "source_manifest_sha256": "4d7b956f87f6cbaaa42fe9d2106a925f1bd748893aec07a6662649a7f4b82a69",
+    "original_package_sha256": "e6ffd7e56e110171da2a0e82a657dec08561f6ad347f96999a3bb56b83acee8b",
+    "configuration_sha256": "6dc2a9d028d90df39d7f19e558d4b02fe1adfe922bf5977f55a8a216f2e471b0",
+    "model_manifest_sha256": "1459c8e14c8686d16e62302365e2feaffeb7d0e0fd1cf602ac999f1dcf885f56",
+    "toolchain": {
+      "identity": "none: Core loader runs the plugin package; kernels build at load (nvcc 13.1)"
+    },
+    "runtime_prerequisites": []
+  }
+}
