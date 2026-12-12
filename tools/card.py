@@ -658,6 +658,18 @@ def _tps(value):
     return f"{value:,.1f} tok/s" if value < 1000 else f"{value:,.0f} tok/s"
 
 
+def _start(start):
+    """crit Eval's start (its result's `start`): the seconds, cold or warm where the engine said, and its longest
+    phases and plugins."""
+    kind = {True: ", cold (built its kernels or plugin files)", False: ", warm"}.get(start.get("cold"), "")
+    parts = sorted(((name, value) for name, value in (start.get("phases") or {}).items() if _num(value)),
+                   key=lambda item: -item[1])[:2]
+    parts += sorted(((name, value) for name, value in (start.get("plugins") or {}).items() if _num(value)),
+                    key=lambda item: -item[1])[:2]
+    shown = ", ".join(f"{name} {value:,.1f} s" for name, value in parts if value >= .05)
+    return f"{start['seconds']:,.1f} s{kind}" + (f" ({shown})" if shown else "")
+
+
 def _table(head, align, rows):
     return "\n".join(["| " + " | ".join(head) + " |", "| " + " | ".join(align) + " |",
                       *("| " + " | ".join(row) + " |" for row in rows)])
@@ -720,7 +732,11 @@ def measurement_tables(data):
         rows.append(("Draft step", f"{draft:.2f} ms, against {floor:.2f} ms of reads"))
     row("Context", data, "context", "tokens", fmt=lambda v: f"{v:,} tokens")
     row("VRAM free at the full context", data, "context", "device_memory", "free_bytes", fmt=lambda v: f"{v / 1e9:.2f} GB")
-    row("Load time", data, "load_ms", fmt=_ms)
+    start = g("start") or {}
+    if _num(start.get("seconds")):
+        rows.append(("Engine start", _start(start)))
+    else:
+        row("Load time", data, "load_ms", fmt=_ms)
     tables = [_table(["Measurement", "Value"], [":---", "---:"], rows)] if rows else []
 
     greedy = g("speed", "cases") or {}
