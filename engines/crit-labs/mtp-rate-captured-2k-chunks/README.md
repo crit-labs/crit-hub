@@ -19,7 +19,7 @@
 - **Throughput:** 319.4 tok/s at concurrency 1 · 455.2 tok/s at concurrency 2 · 576.5 tok/s at concurrency 4 (aggregate of the concurrent requests; crit Eval)
 - **Requires:** WSL2 · sm_120a · 32 GB GPU memory · CUDA 13.1 · crit Core plugin package, crit 0.29.0, torch 2.14.1+cu130, Triton 3.8.0
 - **Checkpoint** (`qwen4-35b-a3b@NVFP4`): [`RadixArk/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4/tree/b5e5f103d0413640b83981af5b9cb932fd0e6d53) at `b5e5f103`
-- **Source:** [crit-labs/crit-engines/mtp-rate-captured-2k-chunks @ `4a53ee88`](https://github.com/crit-labs/crit-engines/tree/4a53ee884f8fc6791ac0119125effd85c3ba3a65/mtp-rate-captured-2k-chunks)
+- **Source:** [crit-labs/crit-engines/mtp-rate-captured-2k-chunks @ `de198284`](https://github.com/crit-labs/crit-engines/tree/de198284a32635bb86a10d3d978f684c1147a8aa/mtp-rate-captured-2k-chunks)
 - **Built:** 8.325 h · 12 candidates · 96.4M agent tokens · $28.98 API-equivalent · by Claude Code
 - **License:** Apache-2.0
 
@@ -125,7 +125,7 @@
 ## Build and chat
 
 ```sh
-git clone https://github.com/crit-labs/crit-engines && git -C crit-engines checkout 4a53ee884f8fc6791ac0119125effd85c3ba3a65
+git clone https://github.com/crit-labs/crit-engines && git -C crit-engines checkout de198284a32635bb86a10d3d978f684c1147a8aa
 crit pull crit-labs/mtp-rate-captured-2k-chunks
 crit serve --engine crit-labs/mtp-rate-captured-2k-chunks
 ```
@@ -154,4 +154,4 @@ crit hub report crit-labs/mtp-rate-captured-2k-chunks result.json --hub <your cr
 
 ## Credits
 
-Credits and licenses are in [THIRD_PARTY.md](https://github.com/crit-labs/crit-engines/blob/4a53ee884f8fc6791ac0119125effd85c3ba3a65/mtp-rate-captured-2k-chunks/THIRD_PARTY.md) and [LICENSES.txt](https://github.com/crit-labs/crit-engines/blob/4a53ee884f8fc6791ac0119125effd85c3ba3a65/mtp-rate-captured-2k-chunks/LICENSES.txt), next to the source. The checkpoint is under the Apache-2.0 license.
+Credits and licenses are in [THIRD_PARTY.md](https://github.com/crit-labs/crit-engines/blob/de198284a32635bb86a10d3d978f684c1147a8aa/mtp-rate-captured-2k-chunks/THIRD_PARTY.md) and [LICENSES.txt](https://github.com/crit-labs/crit-engines/blob/de198284a32635bb86a10d3d978f684c1147a8aa/mtp-rate-captured-2k-chunks/LICENSES.txt), next to the source. The checkpoint is under the Apache-2.0 license.
