@@ -12,7 +12,7 @@ features:
 - speculative
 source:
   repository: https://github.com/crit-labs/crit-engines
-  revision: 46b6b8ae76c8efa59dd33f474511301acc131182
+  revision: 402331b53acbaea6638f2325cce96b64bdfc7d3c
   path: expert-cache-keep7-mtp3
 requirements:
   platforms:
@@ -110,7 +110,7 @@ readme:
     - Built on crit's main after 0.29.0 (its token-sampling copy has Core's DRY sampling law), so it needs crit 0.30.0; tested only on WSL2 Ubuntu 24.04 with torch 2.14.1+cu130, Triton 3.8.0 and the CUDA 13.1 toolkit, on one RTX 5090 with PCIe 4.0 x16
   build_and_chat: |
     ```sh
-    git clone https://github.com/crit-labs/crit-engines && git -C crit-engines checkout 46b6b8ae76c8efa59dd33f474511301acc131182
+    git clone https://github.com/crit-labs/crit-engines && git -C crit-engines checkout 402331b53acbaea6638f2325cce96b64bdfc7d3c
     crit pull crit-labs/expert-cache-keep7-mtp3
     crit serve --engine crit-labs/expert-cache-keep7-mtp3
     ```
@@ -120,4 +120,4 @@ readme:
     - Check the checkpoint from a crit-hub checkout: `python -B tools/verify_model.py engines/crit-labs/expert-cache-keep7-mtp3 /path/to/checkpoint`
     - Chat at `http://127.0.0.1:8000/v1` (OpenAI-compatible)
   credits: |
-    Credits and licenses are in [THIRD_PARTY.md](https://github.com/crit-labs/crit-engines/blob/46b6b8ae76c8efa59dd33f474511301acc131182/expert-cache-keep7-mtp3/THIRD_PARTY.md) and [LICENSES.txt](https://github.com/crit-labs/crit-engines/blob/46b6b8ae76c8efa59dd33f474511301acc131182/expert-cache-keep7-mtp3/LICENSES.txt), next to the source. The checkpoint is under the NVIDIA Open Model Agreement, its base model under the Qwen Community License 1.0.
+    Credits and licenses are in [THIRD_PARTY.md](https://github.com/crit-labs/crit-engines/blob/402331b53acbaea6638f2325cce96b64bdfc7d3c/expert-cache-keep7-mtp3/THIRD_PARTY.md) and [LICENSES.txt](https://github.com/crit-labs/crit-engines/blob/402331b53acbaea6638f2325cce96b64bdfc7d3c/expert-cache-keep7-mtp3/LICENSES.txt), next to the source. The checkpoint is under the NVIDIA Open Model Agreement, its base model under the Qwen Community License 1.0.
