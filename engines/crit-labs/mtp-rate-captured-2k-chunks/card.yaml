@@ -12,7 +12,7 @@ features:
 - speculative
 source:
   repository: https://github.com/crit-labs/crit-engines
-  revision: eac174e65483d498717e7bebc1a563a99e93c6c9
+  revision: dbf8ec9150c145732a37ba1533827955acc0345c
   path: mtp-rate-captured-2k-chunks
 requirements:
   platforms:
@@ -109,7 +109,7 @@ readme:
     - Measured on crit's pre-release tree that became 0.29.0 (its Core and kernels are in 0.29.0); tested only on WSL2 Ubuntu 24.04 with torch 2.14.1+cu130, Triton 3.8.0 and the CUDA 13.1 toolkit, on one RTX 5090
   build_and_chat: |
     ```sh
-    git clone https://github.com/crit-labs/crit-engines && git -C crit-engines checkout eac174e65483d498717e7bebc1a563a99e93c6c9
+    git clone https://github.com/crit-labs/crit-engines && git -C crit-engines checkout dbf8ec9150c145732a37ba1533827955acc0345c
     crit pull crit-labs/mtp-rate-captured-2k-chunks
     crit serve --engine crit-labs/mtp-rate-captured-2k-chunks
     ```
@@ -119,4 +119,4 @@ readme:
     - Check the checkpoint from a crit-hub checkout: `python -B tools/verify_model.py engines/crit-labs/mtp-rate-captured-2k-chunks /path/to/checkpoint`
     - Chat at `http://127.0.0.1:8000/v1` (OpenAI-compatible)
   credits: |
-    Credits and licenses are in [THIRD_PARTY.md](https://github.com/crit-labs/crit-engines/blob/eac174e65483d498717e7bebc1a563a99e93c6c9/mtp-rate-captured-2k-chunks/THIRD_PARTY.md) and [LICENSES.txt](https://github.com/crit-labs/crit-engines/blob/eac174e65483d498717e7bebc1a563a99e93c6c9/mtp-rate-captured-2k-chunks/LICENSES.txt), next to the source. The checkpoint is under the Apache-2.0 license.
+    Credits and licenses are in [THIRD_PARTY.md](https://github.com/crit-labs/crit-engines/blob/dbf8ec9150c145732a37ba1533827955acc0345c/mtp-rate-captured-2k-chunks/THIRD_PARTY.md) and [LICENSES.txt](https://github.com/crit-labs/crit-engines/blob/dbf8ec9150c145732a37ba1533827955acc0345c/mtp-rate-captured-2k-chunks/LICENSES.txt), next to the source. The checkpoint is under the Apache-2.0 license.
