@@ -19,7 +19,7 @@
 - **Throughput:** 80.6 tok/s at concurrency 1 · 87.5 tok/s at concurrency 2 · 75.8 tok/s at concurrency 4 (aggregate of the concurrent requests; crit Eval)
 - **Requires:** WSL2 · sm_120a · 32 GB GPU memory · CUDA 13.1 · crit Core plugin package, crit 0.30.0, torch 2.14.1+cu130, Triton 3.8.0; the 66 GB expert store in host memory
 - **Checkpoint** (`qwen3.8-flash-next@FP4-Local`): [`nvidia/Qwen3.8-Flash-Next-FP4-Local`](https://huggingface.co/nvidia/Qwen3.8-Flash-Next-FP4-Local/tree/b9ce18a6887e18c089fdea8509a33e63429a3300) at `b9ce18a6`
-- **Source:** [crit-labs/crit-engines/expert-cache-keep7-mtp3 @ `402331b5`](https://github.com/crit-labs/crit-engines/tree/402331b53acbaea6638f2325cce96b64bdfc7d3c/expert-cache-keep7-mtp3)
+- **Source:** [crit-labs/crit-engines/expert-cache-keep7-mtp3 @ `be101ee8`](https://github.com/crit-labs/crit-engines/tree/be101ee85ad142e428991cf8009eb797c16329f9/expert-cache-keep7-mtp3)
 - **Built:** 6.917 h · 9 candidates · 73.5M agent tokens · $23.83 API-equivalent · by Claude Code
 - **License:** Apache-2.0
 
@@ -126,7 +126,7 @@
 ## Build and chat
 
 ```sh
-git clone https://github.com/crit-labs/crit-engines && git -C crit-engines checkout 402331b53acbaea6638f2325cce96b64bdfc7d3c
+git clone https://github.com/crit-labs/crit-engines && git -C crit-engines checkout be101ee85ad142e428991cf8009eb797c16329f9
 crit pull crit-labs/expert-cache-keep7-mtp3
 crit serve --engine crit-labs/expert-cache-keep7-mtp3
 ```
@@ -155,4 +155,4 @@ crit hub report crit-labs/expert-cache-keep7-mtp3 result.json --hub <your crit-h
 
 ## Credits
 
-Credits and licenses are in [THIRD_PARTY.md](https://github.com/crit-labs/crit-engines/blob/402331b53acbaea6638f2325cce96b64bdfc7d3c/expert-cache-keep7-mtp3/THIRD_PARTY.md) and [LICENSES.txt](https://github.com/crit-labs/crit-engines/blob/402331b53acbaea6638f2325cce96b64bdfc7d3c/expert-cache-keep7-mtp3/LICENSES.txt), next to the source. The checkpoint is under the NVIDIA Open Model Agreement, its base model under the Qwen Community License 1.0.
+Credits and licenses are in [THIRD_PARTY.md](https://github.com/crit-labs/crit-engines/blob/be101ee85ad142e428991cf8009eb797c16329f9/expert-cache-keep7-mtp3/THIRD_PARTY.md) and [LICENSES.txt](https://github.com/crit-labs/crit-engines/blob/be101ee85ad142e428991cf8009eb797c16329f9/expert-cache-keep7-mtp3/LICENSES.txt), next to the source. The checkpoint is under the NVIDIA Open Model Agreement, its base model under the Qwen Community License 1.0.
