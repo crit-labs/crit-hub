@@ -7,16 +7,14 @@
 > [!NOTE]
 > **Contributed by** [crit-labs](https://github.com/crit-labs)
 
-| Quality mode | Decode (sampled) | Decode (greedy) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| speed | **199.5 tok/s** | **219.7 tok/s** | **7,552 tok/s** | **204 ms** | **+0.8% vs reference** | **0.087** | **200,000 tok** |
+| Quality mode | Decode (sampled) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| speed | **199.5 tok/s** | **7,552 tok/s** | **204 ms** | **+0.8% vs reference** | **0.087** | **200,000 tok** |
 
 - **Measured with:** crit Eval (crit-eval-v0.6.0, decode sampled at the model's defaults) · [crit-eval.json](evidence/crit-eval.json)
 - **Track:** closed: either quality mode at its protocol budget, one configuration for every workload, and the checkpoint's own draft layers as its only drafter
 - **Quality mode:** speed: drift from the checkpoint the user selected traded for speed, judged by a wider budget of its own that only keeps out a broken engine, whatever format the checkpoint is stored in; the worst path uses 44.0% of its quality budget
 - **Hardware:** Ubuntu 24.04.4 LTS (WSL); AMD Ryzen 5 9600 6-Core Processor (6/12 cores); 82 GiB RAM; NVIDIA GeForce RTX 5090 32 GiB, PCIe 4.0 x16 (GPU supports 5.0)
-- **Further figures:** long-context decode 137.5 tok/s · held-out decode 134.9 tok/s
-- **Throughput:** 147.7 tok/s at concurrency 1 · 235.8 tok/s at concurrency 2 · 250.1 tok/s at concurrency 4 (aggregate of the concurrent requests; crit Eval)
 - **Requires:** WSL2 · sm_120a · 32 GB GPU memory · CUDA 13.1 · crit Core plugin package, torch 2.14.1+cu130, Triton 3.8.0
 - **Checkpoint** (`qwen3.8-27b@NVFP4`): [`unsloth/Qwen3.8-27B-NVFP4`](https://huggingface.co/unsloth/Qwen3.8-27B-NVFP4/tree/f0b7c9e722f5565102fff8481c99e4d86ae099c7) at `f0b7c9e7`
 - **Source:** [crit-labs/crit-engines/mtp5-nvfp4-drafts @ `dc41ff0d`](https://github.com/crit-labs/crit-engines/tree/dc41ff0d8f6f2dcbcf54fc87ede71232cc42046e/mtp5-nvfp4-drafts)
@@ -47,18 +45,12 @@
 
 ## Measured
 
-![Decode by context](charts/decode-by-context.svg)
-
 | Measurement | Value |
 | :--- | ---: |
 | Decode, sampled (temperature 1.0, top-p 0.95, top-k 20) | 199.5 tok/s |
-| Decode, greedy | 219.7 tok/s |
 | Tokens per decode round, sampled | 4.1 |
 | Prefill | 7,552 tok/s, 43% of its ceiling |
 | Time to first token | 204 ms |
-| Whole requests, end to end | 149.7 tok/s |
-| Held-out prompts, decode | 134.9 tok/s |
-| Long context, decode | 137.5 tok/s |
 | Long context, first token | 21.6 s |
 | Follow-up turn, first token | 1.1 s |
 | Perplexity vs reference, worst path | +0.8% (long-4096/served) |
@@ -72,24 +64,23 @@
 | VRAM free at the full context | 0.56 GB |
 | Load time | 29.9 s |
 
-| Speed case | Prompt tokens | Decode, sampled | Decode, greedy | Tokens per round | First token |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| chat | 87 | 148.7 tok/s | 149.2 tok/s | 3.0 | 54 ms |
-| code | 97 | 197.2 tok/s | 183.7 tok/s | 4.0 | 54 ms |
-| math | 213 | 227.2 tok/s | 228.7 tok/s | 4.7 | 95 ms |
-| tool-call | 2,052 | 231.8 tok/s | 296.7 tok/s | 4.8 | 286 ms |
-| long-summary | 3,584 | 155.3 tok/s | 205.2 tok/s | 3.2 | 445 ms |
-| agent-long | 14,336 | 263.2 tok/s | 294.9 tok/s | 5.6 | 2.0 s |
-
-| Context | Decode | First token | Prefill | Tokens per round |
+| Speed case | Prompt tokens | Decode, sampled | Tokens per round | First token |
 | :--- | ---: | ---: | ---: | ---: |
-| 32,768 | 172.0 tok/s | 4.7 s | 5,982 tok/s | 3.8 |
-| 200,000 | 110.0 tok/s | 100.3 s | 1,992 tok/s | 3.4 |
+| chat | 87 | 148.7 tok/s | 3.0 | 54 ms |
+| code | 97 | 197.2 tok/s | 4.0 | 54 ms |
+| math | 213 | 227.2 tok/s | 4.7 | 95 ms |
+| tool-call | 2,052 | 231.8 tok/s | 4.8 | 286 ms |
+| long-summary | 3,584 | 155.3 tok/s | 3.2 | 445 ms |
+| agent-long | 14,336 | 263.2 tok/s | 5.6 | 2.0 s |
+
+| Context | First token | Prefill |
+| :--- | ---: | ---: |
+| 32,768 | 4.7 s | 5,982 tok/s |
+| 200,000 | 100.3 s | 1,992 tok/s |
 
 - crit Eval (crit-eval-v0.6.0) of sealed candidate-0009, certified, at 200,000 tokens of context
 - Eval measured with kernel tuning tables from `crit kernels sweep` for this model (`CRIT_KERNEL_TUNING`); the package does not carry them, so it builds crit's default knobs, which measured the same in process
 - Decode reaches 65% of the 305 tok/s ceiling Eval prices for it; prefill 43% of its 17,577 tok/s
-- Four clients together reach 250 tok/s: each row runs its full 5-token draft chain
 - Greedy drafted output is token for token what plain greedy decoding produces
 
 ![Decode by workload](charts/decode-by-workload.svg)

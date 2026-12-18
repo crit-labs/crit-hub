@@ -52,7 +52,6 @@ results:
     kld_mean: 0.48
     context_tokens: 200000
   more:
-    greedy_decode_tok_s: 410.8
     long_context_decode_tok_s: 393.4
     heldout_decode_tok_s: 208.6
     quality_budget_pct: 79.5

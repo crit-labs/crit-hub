@@ -49,17 +49,7 @@ results:
     kld_mean: 0.087
     context_tokens: 200000
   more:
-    greedy_decode_tok_s: 219.7
-    long_context_decode_tok_s: 137.5
-    heldout_decode_tok_s: 134.9
     quality_budget_pct: 44.0
-  throughput:
-  - concurrency: 1
-    tok_s: 147.7
-  - concurrency: 2
-    tok_s: 235.8
-  - concurrency: 4
-    tok_s: 250.1
   evidence:
   - file: evidence/crit-eval.json
     sha256: 958be322e241a81e061a6c8c6f1700e197c4067b5ce8b3e80466baa005acba30
@@ -84,7 +74,6 @@ readme:
     - crit Eval (crit-eval-v0.6.0) of sealed candidate-0009, certified, at 200,000 tokens of context
     - Eval measured with kernel tuning tables from `crit kernels sweep` for this model (`CRIT_KERNEL_TUNING`); the package does not carry them, so it builds crit's default knobs, which measured the same in process
     - Decode reaches 65% of the 305 tok/s ceiling Eval prices for it; prefill 43% of its 17,577 tok/s
-    - Four clients together reach 250 tok/s: each row runs its full 5-token draft chain
     - Greedy drafted output is token for token what plain greedy decoding produces
   checks: |
     - **Gates:** every gate of the certified Eval passed: coverage, repeatable, request history, prompt cache, quality (44% of the `speed` budget, worst mean KL divergence 0.087), sampling, capacity at 200,000 tokens, retrieval, lower context, concurrency and generality
