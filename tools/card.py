@@ -182,10 +182,13 @@ def ttft(value):
 
 def decodes(result):
     """A result's (sampled, greedy) decode. crit Eval measures both from v7 and only greedy through v6; a
-    self-reported decode counts as greedy, as on the website."""
+    self-reported decode is sampled when the result states the sampling it ran at, else it counts as greedy, as on
+    the website."""
     stats, more, how = result.get("stats") or {}, result.get("more") or {}, result.get("measured_with")
     if sampled_eval(how):
         return stats.get("decode_tok_s"), more.get("greedy_decode_tok_s")
+    if not crit_eval(how) and result.get("sampling"):
+        return stats.get("decode_tok_s"), None
     return None, stats.get("decode_tok_s")
 
 
@@ -369,7 +372,8 @@ def mode_text(mode):
 
 
 def sampled_text(sampling):
-    """How a crit-eval-v7 decode was sampled: at the model's defaults, or the settings and why they differ."""
+    """How a crit-eval-v7 or sampled self-reported decode was sampled: at the model's defaults, or the settings and
+    why they differ."""
     if not sampling:
         return "decode sampled at the model's defaults"
     settings = ", ".join(f"{key} {value}" for key, value in sampling["settings"].items())
@@ -396,7 +400,8 @@ def measured(results):
         label = lambda name: f"- **{name}**{named}: " if named else f"- **{name}:** "
         how = result["measured_with"]
         how = (f"crit Eval ({how}, " + (sampled_text(result.get("sampling")) if sampled_eval(how) else "greedy decode") + ")"
-               if crit_eval(how) else f"self-reported ({how})")
+               if crit_eval(how) else f"self-reported ({how}" + (f"; {sampled_text(result['sampling'])}"
+                                                                   if result.get("sampling") else "") + ")")
         files = [f"[{Path(e['file']).name}]({e['file']})" for e in result.get("evidence") or []]
         by = f"by [{result['by']}](https://github.com/{result['by']}), " if result.get("by") else ""
         lines.append(label("Measured with") + by + " · ".join([how] + files))

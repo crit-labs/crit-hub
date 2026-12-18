@@ -700,8 +700,10 @@ def check_results(folder, card):
         on = result.get("measured_on")
         if on is not None and not (isinstance(on, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", on)):
             problems.append(f"{name}: measured_on is the day it was measured, YYYY-MM-DD, or null when unknown")
-        if "sampling" in result and not cardlib.sampled_eval(result["measured_with"]):
-            problems.append(f"{name}: sampling states a crit-eval-v7 result's non-default sampling")
+        if "sampling" in result and cardlib.crit_eval(result["measured_with"]) \
+                and not cardlib.sampled_eval(result["measured_with"]):
+            problems.append(f"{name}: sampling states a crit-eval-v7 result's non-default sampling, or the sampling a "
+                            "self-reported decode ran at")
         if not MODE.fullmatch(str(result.get("quality_mode"))) or result.get("quality_mode") not in cardlib.quality_modes():
             problems.append(f"{name}: quality_mode is one of {', '.join(cardlib.quality_modes())} (schemas/quality-modes.yaml), "
                             f"not {result.get('quality_mode')}: every result states the mode it was judged in")

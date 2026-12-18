@@ -173,7 +173,7 @@
         "hardware": {"type": "string", "minLength": 1, "description": "One line naming the machine it ran on. crit Eval: what the result file's host records (left out when it records none); otherwise your own statement."},
         "sampling": {
           "type": "object", "additionalProperties": false, "required": ["source", "settings"],
-          "description": "crit-eval-v7, only when the sampled decode was not measured at the model's generation_config.json: the result file's sampled_speed sampling_source and sampling.",
+          "description": "crit-eval-v7, only when the sampled decode was not measured at the model's generation_config.json: the result file's sampled_speed sampling_source and sampling. Self-reported: the sampling its decode ran at, which makes stats.decode_tok_s a sampled decode (without it a self-reported decode counts as greedy).",
           "properties": {
             "source": {"enum": ["override", "protocol_default"]},
             "settings": {"type": "object", "additionalProperties": false, "required": ["temperature"],
