@@ -247,27 +247,30 @@ def result_entry(results):
 
     tokens = {(r.get("context") or {}).get("tokens") for r in results}
     ppl, kld, budget = worst("ppl_ratio"), worst("kld_mean"), worst("budget_used")
-    # From crit-eval-v7 the headline decode is the sampled suite's, the greedy one a further figure.
+    # crit-hub reports decode sampled only: from crit-eval-v7 the sampled suite's; through v6 (greedy only) none.
+    # Before crit-eval-v0.8.0 the held-out prompts, the long-context curve and the concurrency levels decoded
+    # greedily, so only a later protocol gives those.
     sampled = cardlib.sampled_eval(results[0]["protocol"])
+    every = cardlib.all_sampled(results[0]["protocol"])
     stats = {
-        "decode_tok_s": figure([r["sampled_speed" if sampled else "speed"]["decode_score"] for r in results], 1),
+        "decode_tok_s": figure([r["sampled_speed"]["decode_score"] for r in results], 1) if sampled else None,
         "prefill_tok_s": figure([r["speed"]["prefill_score"] for r in results], 0),
         "ttft_ms": figure([r["speed"]["ttft_score_ms"] for r in results], 0),
         "ppl": {"vs_reference": round(ppl, 3)} if ppl is not None else None,
         "kld_mean": float(f"{kld:.2g}") if kld is not None else None,
         "context_tokens": next(iter(tokens)) if len(tokens) == 1 and isinstance(next(iter(tokens)), int) else None,
     }
-    more = {"greedy_decode_tok_s": figure([r["speed"]["decode_score"] for r in results], 1)} if sampled else {}
+    more = {}
     context = (((results[0].get("status") or {}).get("kpis") or {}).get("context") or {}).get("decode", {}).get("score")
-    if isinstance(context, (int, float)):
+    if every and isinstance(context, (int, float)):
         more["long_context_decode_tok_s"] = round(context, 1)
     heldout = [(r.get("heldout") or {}).get("decode_score") for r in results]
-    if all(isinstance(v, (int, float)) for v in heldout):
+    if every and all(isinstance(v, (int, float)) for v in heldout):
         more["heldout_decode_tok_s"] = figure(heldout, 1)
     if budget is not None:
         more["quality_budget_pct"] = round(budget * 100, 1)
     # crit Eval's concurrency part: every level that qualified in each attempt, by its clients.
-    levels = sorted({int(n) for r in results for n in ((r.get("concurrency") or {}).get("levels") or {})})
+    levels = sorted({int(n) for r in results for n in ((r.get("concurrency") or {}).get("levels") or {})}) if every else []
     throughput = [{"concurrency": n, "tok_s": figure([cardlib.throughput_score(r, n) for r in results], 1)}
                   for n in levels if all(isinstance(cardlib.throughput_score(r, n), (int, float)) for r in results)]
     entry = {"track": track(results), "measured_with": results[0]["protocol"],

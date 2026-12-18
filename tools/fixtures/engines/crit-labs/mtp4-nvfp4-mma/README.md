@@ -7,15 +7,14 @@
 > [!NOTE]
 > **Contributed by** [crit-labs](https://github.com/crit-labs)
 
-| Quality mode | Decode (sampled) | Decode (greedy) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| speed | **189.0 tok/s** | **194.3 tok/s** | **8,295 tok/s** | **154 ms** | **+3.6% vs reference** | **0.13** | **262,144 tok** |
+| Quality mode | Decode (sampled) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| speed | **189.0 tok/s** | **8,295 tok/s** | **154 ms** | **+3.6% vs reference** | **0.13** | **262,144 tok** |
 
 - **Measured with:** crit Eval (crit-eval-v0.2.1, decode sampled at the model's defaults) · [crit-eval.json](evidence/crit-eval.json)
 - **Track:** open: any choice the protocol allows (a budget of its own, drafter, settings per case)
 - **Quality mode:** speed: drift from the checkpoint the user selected traded for speed, judged by a wider budget of its own that only keeps out a broken engine, whatever format the checkpoint is stored in; the worst path uses 70.1% of its quality budget
 - **Hardware:** Ubuntu 24.04.4 LTS (WSL); AMD Ryzen 5 9600 6-Core Processor (6/12 cores); 82 GiB RAM; NVIDIA GeForce RTX 5090 32 GiB, PCIe 4.0 x16 (GPU supports 5.0)
-- **Further figures:** long-context decode 136.7 tok/s · held-out decode 131.2 tok/s
 - **Requires:** WSL2 · sm_120a · 32 GB GPU memory · CUDA 13.1 · crit Core Python engine, torch 2.14.1+cu130, Triton 3.8.0
 - **Checkpoint** (`qwen3.8-27b@NVFP4`): [`unsloth/Qwen3.8-27B-NVFP4`](https://huggingface.co/unsloth/Qwen3.8-27B-NVFP4/tree/f0b7c9e722f5565102fff8481c99e4d86ae099c7) at `f0b7c9e7`
 - **Source:** [crit-labs/crit-engines/mtp4-nvfp4-mma @ `53e4423b`](https://github.com/crit-labs/crit-engines/tree/53e4423ba6f0704a0d8862e2c15add650edef6a9/mtp4-nvfp4-mma)
@@ -45,18 +44,12 @@
 
 ## Measured
 
-![Decode by context](charts/decode-by-context.svg)
-
 | Measurement | Value |
 | :--- | ---: |
 | Decode, sampled (temperature 1.0, top-p 0.95, top-k 20) | 189.0 tok/s |
-| Decode, greedy | 194.3 tok/s |
 | Tokens per decode round, sampled | 3.8 |
 | Prefill | 8,295 tok/s, 46% of its ceiling |
 | Time to first token | 154 ms |
-| Whole requests, end to end | 145.3 tok/s |
-| Held-out prompts, decode | 131.2 tok/s |
-| Long context, decode | 136.7 tok/s |
 | Long context, first token | 26.0 s |
 | Follow-up turn, first token | 1.0 s |
 | Perplexity vs reference, worst path | +3.6% (long-32768/served) |
@@ -70,21 +63,21 @@
 | VRAM free at the full context | 1.24 GB |
 | Load time | 15.1 s |
 
-| Speed case | Prompt tokens | Decode, sampled | Decode, greedy | Tokens per round | First token |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| chat | 87 | 137.0 tok/s | 140.1 tok/s | 2.8 | 32 ms |
-| code | 97 | 194.8 tok/s | 184.2 tok/s | 3.9 | 32 ms |
-| math | 213 | 195.1 tok/s | 204.8 tok/s | 3.9 | 61 ms |
-| tool-call | 2,052 | 224.6 tok/s | 249.2 tok/s | 4.4 | 296 ms |
-| long-summary | 3,584 | 157.3 tok/s | 160.6 tok/s | 3.2 | 401 ms |
-| agent-long | 14,336 | 247.8 tok/s | 254.3 tok/s | 4.9 | 1.9 s |
-
-| Context | Decode | First token | Prefill | Tokens per round |
+| Speed case | Prompt tokens | Decode, sampled | Tokens per round | First token |
 | :--- | ---: | ---: | ---: | ---: |
-| 32,768 | 149.0 tok/s | 5.2 s | 6,229 tok/s | 3.4 |
-| 65,536 | 152.1 tok/s | 14.1 s | 4,642 tok/s | 3.5 |
-| 131,072 | 140.5 tok/s | 42.9 s | 3,048 tok/s | 3.6 |
-| 262,144 | 109.7 tok/s | 144.5 s | 1,812 tok/s | 3.4 |
+| chat | 87 | 137.0 tok/s | 2.8 | 32 ms |
+| code | 97 | 194.8 tok/s | 3.9 | 32 ms |
+| math | 213 | 195.1 tok/s | 3.9 | 61 ms |
+| tool-call | 2,052 | 224.6 tok/s | 4.4 | 296 ms |
+| long-summary | 3,584 | 157.3 tok/s | 3.2 | 401 ms |
+| agent-long | 14,336 | 247.8 tok/s | 4.9 | 1.9 s |
+
+| Context | First token | Prefill |
+| :--- | ---: | ---: |
+| 32,768 | 5.2 s | 6,229 tok/s |
+| 65,536 | 14.1 s | 4,642 tok/s |
+| 131,072 | 42.9 s | 3,048 tok/s |
+| 262,144 | 144.5 s | 1,812 tok/s |
 
 - crit Eval of sealed candidate-0005, six speed cases at the full context
 - Prefill's ceiling is the GPU's measured compute ceiling
@@ -111,7 +104,7 @@
 - Needs the whole 32 GB GPU, and builds its CUDA GEMV for sm_120a only (`qwen38/csrc/build.py`).
 - One sequence at a time; no prompt cache across requests.
 - Sampling laws that do not close within 64 candidate tokens (top-k 0 or above 64) and plain requests
-  decode one token per pass, at about 53 tok/s.
+  decode one token per pass.
 - Text only: the vision tower is not loaded.
 - Tested only on WSL2 Ubuntu 24.04 with torch 2.14.1+cu130, Triton 3.8.0 and the CUDA 13.1 toolkit.
 

@@ -30,6 +30,10 @@ benchmark or a leaderboard run, is shown as your own report, with its method, li
 requests at once, by concurrency (`throughput`): from crit Eval's concurrency part, which measures a
 server that runs several requests at once, or as your own report.
 
+Decode is reported sampled, never greedy: real requests sample. crit Eval measures it sampled from
+crit-eval-v7; your own decode or throughput states the sampling it ran at (`sampling`), and a greedy
+decode is not shown anywhere ([decode](engines/README.md#stats)).
+
 crit Eval needs no crit engine:
 [`crit eval run --url`](https://github.com/crit-labs/crit/blob/main/docs/eval/README.md#engines-behind-a-server)
 measures any engine behind an OpenAI-compatible chat API, sending every prompt to

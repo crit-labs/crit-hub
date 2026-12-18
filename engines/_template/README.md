@@ -9,11 +9,11 @@
 >
 > External engine: crit-hub has not reviewed its source. Read it before you build or run it.
 
-| Decode (sampled) | Decode (greedy) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **100.0 tok/s** | **240.0 tok/s** | **1,000 tok/s** | **150 ms** | **+0.1% vs reference** | **0.003** | **262,144 tok** |
+| Decode (sampled) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| **100.0 tok/s** | **1,000 tok/s** | **150 ms** | **+0.1% vs reference** | **0.003** | **262,144 tok** |
 
-- **Measured with:** crit Eval (crit-eval-v7, decode sampled at the model's defaults) · [crit-eval.json](evidence/crit-eval.json)
+- **Measured with:** crit Eval (crit-eval-v0.10.2, decode sampled at the model's defaults) · [crit-eval.json](evidence/crit-eval.json)
 - **Hardware:** <OS>; <CPU> (<physical>/<logical> cores); <RAM> GiB RAM; <GPU> <VRAM> GiB, PCIe <generation>.0 x<width>
 - **Further figures:** long-context decode 300.0 tok/s
 - **Requires:** Linux · sm_120a · 32 GB GPU memory · CUDA 13.1

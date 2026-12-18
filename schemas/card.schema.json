@@ -173,7 +173,7 @@
         "hardware": {"type": "string", "minLength": 1, "description": "One line naming the machine it ran on. crit Eval: what the result file's host records (left out when it records none); otherwise your own statement."},
         "sampling": {
           "type": "object", "additionalProperties": false, "required": ["source", "settings"],
-          "description": "crit-eval-v7, only when the sampled decode was not measured at the model's generation_config.json: the result file's sampled_speed sampling_source and sampling. Self-reported: the sampling its decode ran at, which makes stats.decode_tok_s a sampled decode (without it a self-reported decode counts as greedy).",
+          "description": "crit-eval-v7, only when the sampled decode was not measured at the model's generation_config.json: the result file's sampled_speed sampling_source and sampling. Self-reported: the sampling its decode ran at, which a self-reported decode, further decode figure or throughput needs (crit-hub reports no greedy decode).",
           "properties": {
             "source": {"enum": ["override", "protocol_default"]},
             "settings": {"type": "object", "additionalProperties": false, "required": ["temperature"],
@@ -185,7 +185,7 @@
           "type": "object", "additionalProperties": false, "description": "The six headline stats, in this order; null when not measured.",
           "required": ["decode_tok_s", "prefill_tok_s", "ttft_ms", "ppl", "kld_mean", "context_tokens"],
           "properties": {
-            "decode_tok_s": {"$ref": "#/$defs/figure"},
+            "decode_tok_s": {"$ref": "#/$defs/figure", "description": "Sampled decode, never greedy: crit Eval's sampled suite from crit-eval-v7 (null through v6, which measured decode greedily only), or a self-reported decode that states its sampling."},
             "prefill_tok_s": {"oneOf": [{"$ref": "#/$defs/figure"}, {"type": "null"}]},
             "ttft_ms": {"oneOf": [{"$ref": "#/$defs/figure"}, {"type": "null"}], "description": "Time to first token in ms."},
             "ppl": {"oneOf": [
@@ -200,16 +200,15 @@
         "more": {
           "type": "object", "additionalProperties": false, "description": "Further figures, shown after the stats.",
           "properties": {
-            "greedy_decode_tok_s": {"$ref": "#/$defs/figure", "description": "crit-eval-v7: the greedy suite's decode; stats.decode_tok_s is the sampled decode."},
-            "long_context_decode_tok_s": {"$ref": "#/$defs/figure"},
-            "heldout_decode_tok_s": {"$ref": "#/$defs/figure"},
+            "long_context_decode_tok_s": {"$ref": "#/$defs/figure", "description": "Sampled: crit Eval from crit-eval-v0.8.0 (greedy before it, so left out), or self-reported with its sampling."},
+            "heldout_decode_tok_s": {"$ref": "#/$defs/figure", "description": "Sampled: crit Eval from crit-eval-v0.8.0 (greedy before it, so left out), or self-reported with its sampling."},
             "host_ram_gib": {"type": "integer", "exclusiveMinimum": 0},
             "quality_budget_pct": {"type": "number", "exclusiveMinimum": 0}
           }
         },
         "throughput": {
           "type": "array", "minItems": 1,
-          "description": "Throughput with several requests at once, concurrency ascending: per concurrency, the requests' completion tokens per second together. crit Eval: its concurrency part's levels that qualified (concurrency.levels.<N>.aggregate_tps); otherwise the contributor's own report, shown as self-reported.",
+          "description": "Throughput with several requests at once, concurrency ascending: per concurrency, the requests' completion tokens per second together. crit Eval: its concurrency part's levels that qualified (concurrency.levels.<N>.aggregate_tps), sampled from crit-eval-v0.8.0 (greedy before it, so left out); otherwise the contributor's own report at the sampling the result states, shown as self-reported.",
           "items": {
             "type": "object", "additionalProperties": false, "required": ["concurrency", "tok_s"],
             "properties": {

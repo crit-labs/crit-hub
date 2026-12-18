@@ -53,9 +53,6 @@ results:
     kld_mean: 0.13
     context_tokens: 262144
   more:
-    greedy_decode_tok_s: 194.3
-    long_context_decode_tok_s: 136.7
-    heldout_decode_tok_s: 131.2
     quality_budget_pct: 70.1
   evidence:
   - file: evidence/crit-eval.json
@@ -92,7 +89,7 @@ readme:
     - Needs the whole 32 GB GPU, and builds its CUDA GEMV for sm_120a only (`qwen38/csrc/build.py`).
     - One sequence at a time; no prompt cache across requests.
     - Sampling laws that do not close within 64 candidate tokens (top-k 0 or above 64) and plain requests
-      decode one token per pass, at about 53 tok/s.
+      decode one token per pass.
     - Text only: the vision tower is not loaded.
     - Tested only on WSL2 Ubuntu 24.04 with torch 2.14.1+cu130, Triton 3.8.0 and the CUDA 13.1 toolkit.
   build_and_chat: |
