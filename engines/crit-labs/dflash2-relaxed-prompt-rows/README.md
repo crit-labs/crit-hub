@@ -7,9 +7,9 @@
 > [!NOTE]
 > **Contributed by** [crit-labs](https://github.com/crit-labs)
 
-| Quality mode | Decode (sampled) | Decode (greedy) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| speed (rows: decode row-exact, prompt repeatable) | **364.8 tok/s** | **391.0 tok/s** | **7,923 tok/s** | **217 ms** | **+1.4% vs reference** | **0.21** | **200,000 tok** |
+| Quality mode | Decode (sampled) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| speed (rows: decode row-exact, prompt repeatable) | **364.8 tok/s** | **7,923 tok/s** | **217 ms** | **+1.4% vs reference** | **0.21** | **200,000 tok** |
 
 - **Measured with:** crit Eval (crit-eval-v0.10.2, decode sampled at the model's defaults) · [crit-eval.json](evidence/crit-eval.json)
 - **Track:** open: any choice the protocol allows (a budget of its own, drafter, settings per case)
@@ -52,7 +52,6 @@
 | Measurement | Value |
 | :--- | ---: |
 | Decode, sampled (temperature 1.0, top-p 0.95, top-k 64) | 364.8 tok/s |
-| Decode, greedy | 391.0 tok/s |
 | Tokens per decode round, sampled | 6.2 |
 | Prefill | 7,923 tok/s, 22% of its ceiling |
 | Time to first token | 217 ms |
@@ -70,25 +69,25 @@
 | Draft step | 0.00 ms, against 1.23 ms of reads |
 | Context | 200,000 tokens |
 | VRAM free at the full context | 5.22 GB |
-| Load time | 801 ms |
+| Engine start | 18.1 s, cold (built its kernels or plugin files) (plugins 11.7 s, setup 3.7 s, muse-glimmer-model 10.9 s, fused-norms 0.1 s) |
 
-| Speed case | Prompt tokens | Decode, sampled | Decode, greedy | Tokens per round | First token |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| chat | 211 | 261.7 tok/s | 320.3 tok/s | 4.4 | 72 ms |
-| code | 227 | 415.4 tok/s | 379.3 tok/s | 6.9 | 70 ms |
-| math | 323 | 835.8 tok/s | 881.7 tok/s | 13.5 | 93 ms |
-| tool-call | 2,360 | 474.4 tok/s | 467.2 tok/s | 8.0 | 321 ms |
-| long-summary | 3,584 | 260.6 tok/s | 261.7 tok/s | 4.6 | 442 ms |
-| agent-long | 14,336 | 209.8 tok/s | 273.0 tok/s | 3.9 | 1.8 s |
+| Speed case | Prompt tokens | Decode, sampled | Tokens per round | First token |
+| :--- | ---: | ---: | ---: | ---: |
+| chat | 211 | 261.7 tok/s | 4.4 | 72 ms |
+| code | 227 | 415.4 tok/s | 6.9 | 70 ms |
+| math | 323 | 835.8 tok/s | 13.5 | 93 ms |
+| tool-call | 2,360 | 474.4 tok/s | 8.0 | 321 ms |
+| long-summary | 3,584 | 260.6 tok/s | 4.6 | 442 ms |
+| agent-long | 14,336 | 209.8 tok/s | 3.9 | 1.8 s |
 
-| Context | Decode | First token | Prefill | Tokens per round |
+| Context | Decode, sampled | First token | Prefill | Tokens per round |
 | :--- | ---: | ---: | ---: | ---: |
 | 32,768 | 166.0 tok/s | 4.3 s | 6,506 tok/s | 3.5 |
 | 200,000 | 128.3 tok/s | 62.3 s | 3,208 tok/s | 3.3 |
 
 - crit Eval (crit-eval-v0.10.2, `--certify`) of the engine as installed by `crit pull` from this card and served by `crit serve --engine`, at 200,000 tokens of context: 364.8 tok/s sampled decode, 7,923 tok/s prefill, a 217 ms first token; the drafter loads from the card's drafter download
 - The run's own certified Eval of sealed candidate-0013 of run-20261219T183904Z-9f724618 measured the figures below; it is not the card's evidence because its generality gate failed (see Checks)
-- Decode is sampled at the model's generation_config (temperature 1.0, top_p 0.95, top_k 64): 376 tok/s at 6.2 tokens a round (greedy 404 tok/s); a model pass takes 16.25 ms against a 10.74 ms bandwidth floor
+- Decode is sampled at the model's generation_config (temperature 1.0, top_p 0.95, top_k 64): 376 tok/s at 6.2 tokens a round; a model pass takes 16.25 ms against a 10.74 ms bandwidth floor
 - Prefill 8,113 tok/s and a 207 ms geometric-mean first token (chat 62 ms, code 62 ms, agent-long 1.9 s); a follow-up turn's first token after 69 ms from the prompt cache
 - By case: math and tool calls decode at 860 and 488 tok/s sampled (13.5 and 8.0 tokens a round), chat and long summaries at 270 and 269 (4.4 and 4.6)
 - Long context: 202 tok/s at 32K, 140 tok/s at 200K; a prompt that fills 200,000 tokens reaches its first token in 56 s

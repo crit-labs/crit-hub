@@ -58,7 +58,6 @@ results:
     kld_mean: 0.21
     context_tokens: 200000
   more:
-    greedy_decode_tok_s: 391.0
     long_context_decode_tok_s: 145.9
     heldout_decode_tok_s: 380.6
     quality_budget_pct: 70.5
@@ -91,7 +90,7 @@ readme:
   measured: |
     - crit Eval (crit-eval-v0.10.2, `--certify`) of the engine as installed by `crit pull` from this card and served by `crit serve --engine`, at 200,000 tokens of context: 364.8 tok/s sampled decode, 7,923 tok/s prefill, a 217 ms first token; the drafter loads from the card's drafter download
     - The run's own certified Eval of sealed candidate-0013 of run-20261219T183904Z-9f724618 measured the figures below; it is not the card's evidence because its generality gate failed (see Checks)
-    - Decode is sampled at the model's generation_config (temperature 1.0, top_p 0.95, top_k 64): 376 tok/s at 6.2 tokens a round (greedy 404 tok/s); a model pass takes 16.25 ms against a 10.74 ms bandwidth floor
+    - Decode is sampled at the model's generation_config (temperature 1.0, top_p 0.95, top_k 64): 376 tok/s at 6.2 tokens a round; a model pass takes 16.25 ms against a 10.74 ms bandwidth floor
     - Prefill 8,113 tok/s and a 207 ms geometric-mean first token (chat 62 ms, code 62 ms, agent-long 1.9 s); a follow-up turn's first token after 69 ms from the prompt cache
     - By case: math and tool calls decode at 860 and 488 tok/s sampled (13.5 and 8.0 tokens a round), chat and long summaries at 270 and 269 (4.4 and 4.6)
     - Long context: 202 tok/s at 32K, 140 tok/s at 200K; a prompt that fills 200,000 tokens reaches its first token in 56 s
