@@ -5,8 +5,8 @@ and the applicable license texts into <name>/ of a crit-engines checkout; never 
 candidate records or executable packages, which stay in the run. Commit that folder in crit-engines.
 entry then writes engines/<contributor>/<name>/ in crit-hub, pinned to the crit-engines commit that
 holds the source (the checkout's HEAD, which must contain <name>/ with no uncommitted changes):
-card.yaml with the supplied README's sections, card.lock.json with the exact checkpoint
-and the sealed run's provenance, and README.md rendered from the card. The supplied README writes the
+card.yaml with the supplied README's sections, card.lock.json with the exact checkpoint,
+the sealed run's provenance and the checkpoint's route (engine/ and its route digest), and README.md rendered from the card. The supplied README writes the
 commit as <crit-engines commit>, which entry fills in. --eval names the candidate's sealed crit Eval
 attempts (attempt-0003): entry copies each result into evidence/ as crit-eval.json (then
 crit-eval-2.json and on) and fills the result's six stats and further figures from them; without
@@ -84,6 +84,28 @@ REPOSITORY = re.compile(r"https://[A-Za-z0-9.-]+(/[A-Za-z0-9_.~-]+)+/?")
 
 
 REVISION = "<crit-engines commit>"
+# crit's route digest (crit.engine.routes): what crit pull checks the exported folder against.
+ROUTE_DIGEST_VERSION = 1
+
+
+def route_digest(package):
+    """crit's route digest of a plugin package folder (crit.engine.routes.package_digest): the SHA-256 of the canonical
+    JSON of its configuration and of every file but the package's own manifest.json, by path and SHA-256. crit pull
+    checks the route it installs against it, so this is crit's algorithm, kept byte for byte."""
+    package = Path(package)
+    configuration = read(package / "configuration.json")
+    files = []
+    for path in sorted(package.rglob("*")):
+        if path.is_symlink():
+            raise ValueError(f"{path} is a link; a route pins plain files")
+        relative = path.relative_to(package).as_posix()
+        if path.is_file() and relative != "manifest.json":
+            if "__pycache__" in path.parts:
+                raise ValueError(f"{path} is a bytecode cache; a route pins source, never bytecode")
+            files.append([relative, digest(path)])
+    value = {"route": ROUTE_DIGEST_VERSION, "configuration": configuration, "files": sorted(files)}
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                                     allow_nan=False).encode("utf-8")).hexdigest()
 
 
 def sealed(args):
@@ -315,6 +337,7 @@ def export_entry(args):
     if not REPOSITORY.fullmatch(args.source_repo):
         raise ValueError("Name the https URL of the crit-engines repository the commit is pushed to")
     revision = committed(Path(args.engines).resolve(), args.name)
+    source_digest = route_digest(Path(args.engines).resolve() / args.name / "engine")
     refuse_local_paths([(readme, "README.md")], run)
     text = readme.read_text(encoding="utf-8")
     if REVISION not in text:
@@ -364,7 +387,12 @@ def export_entry(args):
         "results": [measured(args, seal, package.parent, target)],
         "readme": sections,
     }
-    cardlib.write(target, card, {"checkpoints": {args.model: locked}, "provenance": provenance})
+    # One route per checkpoint (crit engine): the folder of the source that is its package, its route digest as
+    # exported and the sealed run that measured it. The top-level provenance is the same run's, for a crit from
+    # before routes.
+    route = {"path": "engine", "source_digest": source_digest, "provenance": provenance}
+    cardlib.write(target, card, {"checkpoints": {args.model: locked}, "provenance": provenance,
+                                 "routes": {args.model: route}})
     drawn = cardlib.charts(target, card)
     cardlib.write_charts(target, drawn)
     (target / "README.md").write_text(cardlib.render(card, list(drawn), cardlib.measurements(target, card)), encoding="utf-8", newline="\n")

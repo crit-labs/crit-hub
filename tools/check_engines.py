@@ -377,16 +377,53 @@ def check_checkpoints(card, lock):
 def check_lock(card, lock):
     if lock is None:
         return ["missing card.lock.json: the exact checkpoint files and how the engine was built"]
-    if (not isinstance(lock, dict) or set(lock) - {"downloads"} != {"checkpoints", "provenance"}
+    if (not isinstance(lock, dict) or set(lock) - {"downloads", "routes"} != {"checkpoints", "provenance"}
             or not isinstance(lock["provenance"], dict)):
-        return ['card.lock.json is {"checkpoints": {...}, "provenance": {...}}, with "downloads": [...] for drafters']
-    provenance = lock["provenance"]
+        return ['card.lock.json is {"checkpoints": {...}, "provenance": {...}}, with "downloads": [...] for drafters '
+                'and "routes": {...} for the route of each checkpoint']
+    problems = check_provenance(card, lock["provenance"], "card.lock.json provenance")
+    if "routes" in lock:
+        problems += check_routes(card, lock)
+    return problems
+
+
+def check_provenance(card, provenance, name):
     problems = []
     if card.get("origin") == "crit":
         if not provenance.get("run_id") or not provenance.get("candidate_id"):
-            problems.append("card.lock.json provenance needs the sealed run_id and candidate_id")
+            problems.append(f"{name} needs the sealed run_id and candidate_id")
         if not SHA256.fullmatch(str(provenance.get("source_manifest_sha256"))):
-            problems.append("card.lock.json provenance needs the sealed source_manifest_sha256")
+            problems.append(f"{name} needs the sealed source_manifest_sha256")
+    return problems
+
+
+def check_routes(card, lock):
+    """card.lock.json routes: per checkpoint the engine's route for it (crit engine), as the folder of the card's source
+    that is its package, that folder's route digest as exported (source_digest, which crit pull checks) and the
+    sealed run that measured it. Only a crit engine has routes, and only for checkpoints the lock lists."""
+    routes = lock["routes"]
+    if card.get("origin") != "crit":
+        return ["card.lock.json routes are a crit engine's: an external engine has none"]
+    if not isinstance(routes, dict) or not routes:
+        return ["card.lock.json routes is {<model>: {path, source_digest, provenance}}"]
+    problems = []
+    for model, route in routes.items():
+        name = f"card.lock.json routes[{model}]"
+        if model not in (lock.get("checkpoints") or {}):
+            problems.append(f"{name}: card.lock.json checkpoints lists no files of {model}")
+        if not isinstance(route, dict) or set(route) != {"path", "source_digest", "provenance"}:
+            problems.append(f"{name} is {{path, source_digest, provenance}}")
+            continue
+        path = route["path"]
+        if (not isinstance(path, str) or not path or "\\" in path or ":" in path or path.startswith("/")
+                or any(part in {"", ".", ".."} for part in path.split("/"))):
+            problems.append(f"{name}: path is the route's package folder in the source, a relative forward-slash path")
+        if not SHA256.fullmatch(str(route["source_digest"])):
+            problems.append(f"{name}: source_digest is the route digest of that folder as exported")
+        if not isinstance(route["provenance"], dict):
+            problems.append(f"{name}: provenance is the sealed run that measured the route")
+        else:
+            problems += check_provenance(card, route["provenance"], f"{name} provenance")
     return problems
 
 

@@ -80,7 +80,8 @@ and SPEC's base and peak do. The website shows the closed track by default.
    the exporter fills in the commit.
 3. **Export the entry.** `python -B tools/export_engine.py entry` writes the folder: card.yaml with
    your README's sections, pinned to the crit-engines commit; card.lock.json with the
-   checkpoint's files and the sealed run's provenance; and, for each `--eval attempt-N`, the
+   checkpoint's files, the sealed run's provenance and the checkpoint's route (`engine/` and its route
+   digest, which `crit pull` checks); and, for each `--eval attempt-N`, the
    candidate's sealed crit Eval result in `evidence/`, from which it fills the six stats, further
    figures and throughput by concurrency.
 4. **Fill in the card**: summary, license, features and requirements, the `build` command when the
