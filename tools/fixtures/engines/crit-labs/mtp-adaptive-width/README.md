@@ -7,15 +7,14 @@
 > [!NOTE]
 > **Contributed by** [crit-labs](https://github.com/crit-labs)
 
-| Quality mode | Decode (sampled) | Decode (greedy) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| preserve | **185.3 tok/s** | **195.5 tok/s** | **3,580 tok/s** | **337 ms** | **+0.4% vs reference** | **0.022** | **262,144 tok** |
+| Quality mode | Decode (sampled) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| preserve | **185.3 tok/s** | **3,580 tok/s** | **337 ms** | **+0.4% vs reference** | **0.022** | **262,144 tok** |
 
 - **Measured with:** crit Eval (crit-eval-v0.2.1, decode sampled at the model's defaults) · [crit-eval.json](evidence/crit-eval.json)
 - **Track:** closed: either quality mode at its protocol budget, one configuration for every workload, and the checkpoint's own draft layers as its only drafter
 - **Quality mode:** preserve: drift from the checkpoint the user selected judged by a budget that keeps the output close to the checkpoint's; the worst path uses 57.3% of its quality budget
 - **Hardware:** Ubuntu 24.04.4 LTS (WSL); AMD Ryzen 5 9600 6-Core Processor (6/12 cores); 82 GiB RAM; NVIDIA GeForce RTX 5090 32 GiB, PCIe 4.0 x16 (GPU supports 5.0)
-- **Further figures:** long-context decode 112.5 tok/s · held-out decode 126.3 tok/s
 - **Requires:** WSL2 · sm_120 · 32 GB GPU memory · CUDA 13.1 · crit Core Python engine, torch 2.14.1+cu130, Triton 3.8.0
 - **Checkpoint** (`qwen3.8-27b@NVFP4`): [`unsloth/Qwen3.8-27B-NVFP4`](https://huggingface.co/unsloth/Qwen3.8-27B-NVFP4/tree/f0b7c9e722f5565102fff8481c99e4d86ae099c7) at `f0b7c9e7`
 - **Source:** [crit-labs/crit-engines/mtp-adaptive-width @ `53e4423b`](https://github.com/crit-labs/crit-engines/tree/53e4423ba6f0704a0d8862e2c15add650edef6a9/mtp-adaptive-width)
@@ -45,18 +44,12 @@
 
 ## Measured
 
-![Decode by context](charts/decode-by-context.svg)
-
 | Measurement | Value |
 | :--- | ---: |
 | Decode, sampled (temperature 1.0, top-p 0.95, top-k 20) | 185.3 tok/s |
-| Decode, greedy | 195.5 tok/s |
 | Tokens per decode round, sampled | 4.5 |
 | Prefill | 3,580 tok/s, 77% of its ceiling |
 | Time to first token | 337 ms |
-| Whole requests, end to end | 118.3 tok/s |
-| Held-out prompts, decode | 126.3 tok/s |
-| Long context, decode | 112.5 tok/s |
 | Long context, first token | 36.5 s |
 | Follow-up turn, first token | 2.3 s |
 | Perplexity vs reference, worst path | +0.4% (long-4096/served) |
@@ -70,21 +63,21 @@
 | VRAM free at the full context | 1.09 GB |
 | Load time | 33.3 s |
 
-| Speed case | Prompt tokens | Decode, sampled | Decode, greedy | Tokens per round | First token |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| chat | 87 | 126.4 tok/s | 120.2 tok/s | 2.6 | 78 ms |
-| code | 97 | 184.1 tok/s | 207.2 tok/s | 4.5 | 79 ms |
-| math | 213 | 197.3 tok/s | 200.8 tok/s | 5.0 | 100 ms |
-| tool-call | 2,052 | 228.1 tok/s | 282.7 tok/s | 5.8 | 602 ms |
-| long-summary | 3,584 | 145.9 tok/s | 131.3 tok/s | 3.3 | 982 ms |
-| agent-long | 14,336 | 265.1 tok/s | 300.9 tok/s | 7.3 | 4.2 s |
-
-| Context | Decode | First token | Prefill | Tokens per round |
+| Speed case | Prompt tokens | Decode, sampled | Tokens per round | First token |
 | :--- | ---: | ---: | ---: | ---: |
-| 32,768 | 145.9 tok/s | 10.0 s | 3,263 tok/s | 3.9 |
-| 65,536 | 130.6 tok/s | 22.3 s | 2,923 tok/s | 3.7 |
-| 131,072 | 106.3 tok/s | 54.5 s | 2,402 tok/s | 3.5 |
-| 262,144 | 79.2 tok/s | 147.1 s | 1,780 tok/s | 3.2 |
+| chat | 87 | 126.4 tok/s | 2.6 | 78 ms |
+| code | 97 | 184.1 tok/s | 4.5 | 79 ms |
+| math | 213 | 197.3 tok/s | 5.0 | 100 ms |
+| tool-call | 2,052 | 228.1 tok/s | 5.8 | 602 ms |
+| long-summary | 3,584 | 145.9 tok/s | 3.3 | 982 ms |
+| agent-long | 14,336 | 265.1 tok/s | 7.3 | 4.2 s |
+
+| Context | First token | Prefill |
+| :--- | ---: | ---: |
+| 32,768 | 10.0 s | 3,263 tok/s |
+| 65,536 | 22.3 s | 2,923 tok/s |
+| 131,072 | 54.5 s | 2,402 tok/s |
+| 262,144 | 147.1 s | 1,780 tok/s |
 
 - crit Eval of sealed candidate-0005, six speed cases at the full context
 - Prefill's ceiling is the one Eval prices for 16-bit prompt activations

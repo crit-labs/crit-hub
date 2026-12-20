@@ -7,16 +7,14 @@
 > [!NOTE]
 > **Contributed by** [crit-labs](https://github.com/crit-labs)
 
-| Quality mode | Decode (sampled) | Decode (greedy) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| preserve | **177.2 tok/s** | **186.7 tok/s** | **2,371 tok/s** | **423 ms** | **+0.6% vs reference** | **0.018** | **200,000 tok** |
+| Quality mode | Decode (sampled) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| preserve | **177.2 tok/s** | **2,371 tok/s** | **423 ms** | **+0.6% vs reference** | **0.018** | **200,000 tok** |
 
 - **Measured with:** crit Eval (crit-eval-v0.6.0, decode sampled at the model's defaults) · [crit-eval.json](evidence/crit-eval.json)
 - **Track:** open: any choice the protocol allows (a budget of its own, drafter, settings per case)
 - **Quality mode:** preserve: drift from the checkpoint the user selected judged by a budget that keeps the output close to the checkpoint's; the worst path uses 36.8% of its quality budget
 - **Hardware:** Ubuntu 24.04.4 LTS (WSL); AMD Ryzen 5 9600 6-Core Processor (6/12 cores); 82 GiB RAM; NVIDIA GeForce RTX 5090 32 GiB, PCIe 4.0 x16 (GPU supports 5.0)
-- **Further figures:** long-context decode 135.5 tok/s · held-out decode 134.0 tok/s
-- **Throughput:** 128.7 tok/s at concurrency 1 · 223.3 tok/s at concurrency 2 · 309.6 tok/s at concurrency 4 (aggregate of the concurrent requests; crit Eval)
 - **Requires:** WSL2 · sm_120a · 32 GB GPU memory · CUDA 13.1 · crit Core plugin package, torch 2.14.1+cu130, Triton 3.8.0
 - **Checkpoint** (`qwen3.8-27b@NVFP4`): [`unsloth/Qwen3.8-27B-NVFP4`](https://huggingface.co/unsloth/Qwen3.8-27B-NVFP4/tree/f0b7c9e722f5565102fff8481c99e4d86ae099c7) at `f0b7c9e7`
 - **Source:** [crit-labs/crit-engines/mtp3-exact-prompt-rows @ `dc41ff0d`](https://github.com/crit-labs/crit-engines/tree/dc41ff0d8f6f2dcbcf54fc87ede71232cc42046e/mtp3-exact-prompt-rows)
@@ -46,18 +44,12 @@
 
 ## Measured
 
-![Decode by context](charts/decode-by-context.svg)
-
 | Measurement | Value |
 | :--- | ---: |
 | Decode, sampled (temperature 1.0, top-p 0.95, top-k 20) | 177.2 tok/s |
-| Decode, greedy | 186.7 tok/s |
 | Tokens per decode round, sampled | 3.3 |
 | Prefill | 2,371 tok/s, 24% of its ceiling |
 | Time to first token | 423 ms |
-| Whole requests, end to end | 105.2 tok/s |
-| Held-out prompts, decode | 134.0 tok/s |
-| Long context, decode | 135.5 tok/s |
 | Long context, first token | 56.7 s |
 | Follow-up turn, first token | 3.5 s |
 | Perplexity vs reference, worst path | +0.6% (long-32768/served) |
@@ -70,24 +62,23 @@
 | VRAM free at the full context | 1.75 GB |
 | Load time | 42.1 s |
 
-| Speed case | Prompt tokens | Decode, sampled | Decode, greedy | Tokens per round | First token |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| chat | 87 | 141.3 tok/s | 136.5 tok/s | 2.6 | 82 ms |
-| code | 97 | 177.3 tok/s | 193.4 tok/s | 3.3 | 82 ms |
-| math | 213 | 194.7 tok/s | 198.6 tok/s | 3.6 | 116 ms |
-| tool-call | 2,052 | 190.6 tok/s | 218.6 tok/s | 3.6 | 867 ms |
-| long-summary | 3,584 | 159.7 tok/s | 173.9 tok/s | 3.0 | 1.5 s |
-| agent-long | 14,336 | 208.9 tok/s | 212.6 tok/s | 4.0 | 6.3 s |
-
-| Context | Decode | First token | Prefill | Tokens per round |
+| Speed case | Prompt tokens | Decode, sampled | Tokens per round | First token |
 | :--- | ---: | ---: | ---: | ---: |
-| 32,768 | 161.3 tok/s | 15.7 s | 2,031 tok/s | 3.2 |
-| 200,000 | 113.9 tok/s | 204.9 s | 974.7 tok/s | 3.0 |
+| chat | 87 | 141.3 tok/s | 2.6 | 82 ms |
+| code | 97 | 177.3 tok/s | 3.3 | 82 ms |
+| math | 213 | 194.7 tok/s | 3.6 | 116 ms |
+| tool-call | 2,052 | 190.6 tok/s | 3.6 | 867 ms |
+| long-summary | 3,584 | 159.7 tok/s | 3.0 | 1.5 s |
+| agent-long | 14,336 | 208.9 tok/s | 4.0 | 6.3 s |
+
+| Context | First token | Prefill |
+| :--- | ---: | ---: |
+| 32,768 | 15.7 s | 2,031 tok/s |
+| 200,000 | 204.9 s | 974.7 tok/s |
 
 - crit Eval (crit-eval-v0.6.0) of sealed candidate-0005, certified, at 200,000 tokens of context
 - Prefill is bound by `preserve`'s honesty rule: prompt rows must sum like decode rows, so they stay on the 16-bit decode tile, the exact recurrent scan and decode-order attention; it reaches 47% of the 5,018 tok/s that arithmetic allows
 - Decode reaches 74% of the 238.6 tok/s ceiling crit computes with the draft step's cost left out
-- Plain decoding without the drafter runs at about 67 tok/s against a 72.9 tok/s single-pass floor
 - Greedy drafted output is token for token what plain greedy decoding produces
 
 ![Decode by workload](charts/decode-by-workload.svg)

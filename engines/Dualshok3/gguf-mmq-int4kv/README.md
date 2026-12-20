@@ -7,9 +7,9 @@
 > [!NOTE]
 > **Contributed by** [Dualshok3](https://github.com/Dualshok3)
 
-| Quality mode | Decode (sampled) | Decode (greedy) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| speed (rows: decode row-exact, prompt row-exact) | **86.5 tok/s** | **97.9 tok/s** | **3,089 tok/s** | **326 ms** | **+1.2% vs reference** | **1.2** | **200,000 tok** |
+| Quality mode | Decode (sampled) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| speed (rows: decode row-exact, prompt row-exact) | **86.5 tok/s** | **3,089 tok/s** | **326 ms** | **+1.2% vs reference** | **1.2** | **200,000 tok** |
 
 - **Measured with:** crit Eval (crit-eval-v0.8.1, decode sampled at the model's defaults) · [crit-eval.json](evidence/crit-eval.json)
 - **Track:** open: any choice the protocol allows (a budget of its own, drafter, settings per case)
@@ -50,7 +50,6 @@
 | Measurement | Value |
 | :--- | ---: |
 | Decode, sampled (temperature 1.0, top-p 0.95, top-k 64) | 86.5 tok/s |
-| Decode, greedy | 97.9 tok/s |
 | Prefill | 3,089 tok/s, 83% of its ceiling |
 | Time to first token | 326 ms |
 | Whole requests, end to end | 67.1 tok/s |
@@ -68,16 +67,16 @@
 | VRAM free at the full context | 1.16 GB |
 | Load time | 142.9 s |
 
-| Speed case | Prompt tokens | Decode, sampled | Decode, greedy | First token |
-| :--- | ---: | ---: | ---: | ---: |
-| chat | 84 | 89.5 tok/s | 99.7 tok/s | 67 ms |
-| code | 102 | 89.4 tok/s | 100.3 tok/s | 70 ms |
-| math | 214 | 83.3 tok/s | 100.5 tok/s | 91 ms |
-| tool-call | 1,938 | 86.7 tok/s | 96.9 tok/s | 586 ms |
-| long-summary | 3,584 | 84.7 tok/s | 95.0 tok/s | 1.1 s |
-| agent-long | 14,336 | 85.7 tok/s | 95.3 tok/s | 5.0 s |
+| Speed case | Prompt tokens | Decode, sampled | First token |
+| :--- | ---: | ---: | ---: |
+| chat | 84 | 89.5 tok/s | 67 ms |
+| code | 102 | 89.4 tok/s | 70 ms |
+| math | 214 | 83.3 tok/s | 91 ms |
+| tool-call | 1,938 | 86.7 tok/s | 586 ms |
+| long-summary | 3,584 | 84.7 tok/s | 1.1 s |
+| agent-long | 14,336 | 85.7 tok/s | 5.0 s |
 
-| Context | Decode | First token | Prefill |
+| Context | Decode, sampled | First token | Prefill |
 | :--- | ---: | ---: | ---: |
 | 32,768 | 78.2 tok/s | 13.4 s | 2,341 tok/s |
 | 200,000 | 56.3 tok/s | 243.1 s | 821.5 tok/s |

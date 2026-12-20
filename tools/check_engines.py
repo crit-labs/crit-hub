@@ -11,7 +11,7 @@ Each engine lives in engines/<owner>/<name>/, where <owner> is its contributor:
 Every result states the six headline stats (decode, prefill, time to first token, perplexity,
 mean KL divergence, context; null when not measured) and may state its throughput by concurrency. A result measured
 with crit Eval ("crit-eval-v7") lists its result files with their SHA-256, and every stat, further figure and
-throughput level must be what those files hold;
+throughput level must be what those files hold, and every decode figure sampled (crit-hub reports no greedy decode);
 any other result is the contributor's own report, and when evidence/self-reported.json is given
 every figure it states must be one that file records. A crit Eval result was judged in the quality mode its
 result files record (schemas/quality-modes.yaml lists the modes), which every card's result states as
@@ -77,10 +77,13 @@ FIGURES = cardlib.STATS + cardlib.MORE
 # What a self-reported measurement's figures may record: the stats, further figures and the throughput by concurrency.
 SELF_REPORTED_FIGURES = FIGURES + ("throughput",)
 # Figures a crit Eval result gives directly, and where (ranges across result files allowed).
-SCORES = {"decode_tok_s": ("speed", "decode_score"), "prefill_tok_s": ("speed", "prefill_score"),
-          "ttft_ms": ("speed", "ttft_score_ms"), "heldout_decode_tok_s": ("heldout", "decode_score")}
-# From crit-eval-v7 the headline decode is the sampled suite's and the greedy decode is a further figure.
-SCORES_V7 = {**SCORES, "decode_tok_s": ("sampled_speed", "decode_score"), "greedy_decode_tok_s": ("speed", "decode_score")}
+SCORES = {"prefill_tok_s": ("speed", "prefill_score"), "ttft_ms": ("speed", "ttft_score_ms"),
+          "heldout_decode_tok_s": ("heldout", "decode_score")}
+# From crit-eval-v7 the decode is the sampled suite's. crit-hub reports no greedy decode, so a result through v6
+# (greedy decode only) states none (greedy_problems).
+SCORES_V7 = {**SCORES, "decode_tok_s": ("sampled_speed", "decode_score")}
+# Further figures that are decode speeds: sampled in crit Eval from crit-eval-v0.8.0, greedy before it.
+DECODE_MORE = ("long_context_decode_tok_s", "heldout_decode_tok_s")
 
 
 def positive(value):
@@ -458,9 +461,30 @@ def read_evidence(folder, name, entries, allowed):
     return loaded, problems
 
 
+def greedy_problems(name, result):
+    """crit-hub reports decode sampled, never greedy. A crit Eval result through v6 measured decode greedily only, so
+    it states no decode; one before crit-eval-v0.8.0 decoded its held-out prompts, long-context curve and concurrency
+    levels greedily, so it states none of those. A self-reported decode, further decode figure or throughput states
+    the sampling it ran at (sampling)."""
+    how, stats, more = result.get("measured_with"), result.get("stats") or {}, result.get("more") or {}
+    problems = []
+    decodes = [key for key in DECODE_MORE if more.get(key) is not None] + (["throughput"] if result.get("throughput") else [])
+    if cardlib.crit_eval(how):
+        if stats.get("decode_tok_s") is not None and not cardlib.sampled_eval(how):
+            problems.append(f"{name}: {how} measured decode greedily only, and crit-hub reports no greedy decode: "
+                            "decode_tok_s is null")
+        if decodes and not cardlib.all_sampled(how):
+            problems.append(f"{name}: {how} decoded its {', '.join(decodes)} greedily (sampled from crit-eval-v0.8.0), "
+                            "and crit-hub reports no greedy decode: leave them out")
+    elif not result.get("sampling") and (stats.get("decode_tok_s") is not None or decodes):
+        problems.append(f"{name}: a self-reported decode states the sampling it ran at (sampling: source and settings); "
+                        "crit-hub reports no greedy decode")
+    return problems
+
+
 def check_crit_eval(name, result, loaded):
     """Every stat and further figure of a crit Eval result is what its result files hold."""
-    problems = []
+    problems = greedy_problems(name, result)
     gpu = re.sub(r"[^a-z0-9]", "", result["gpu"])
     sampled = cardlib.sampled_eval(result["measured_with"])
     for file, data in loaded:
@@ -539,8 +563,6 @@ def check_crit_eval(name, result, loaded):
         elif len(loaded) != 1 or not matches(value, scores[0]):
             problems.append(f"{name}: throughput {value} at concurrency {clients} is not its result file's aggregate_tps at "
                             f"{clients} clients, {scores}")
-    if "greedy_decode_tok_s" in more and not sampled:
-        problems.append(f"{name}: greedy_decode_tok_s is for crit-eval-v7 results; through v6 decode itself is greedy")
     if "long_context_decode_tok_s" in more:
         scores = [(((data.get("status") or {}).get("kpis") or {}).get("context") or {}).get("decode", {}).get("score") for _, data in loaded]
         if not any(matches(more["long_context_decode_tok_s"], s) for s in scores if s is not None):
@@ -700,8 +722,12 @@ def check_results(folder, card):
         on = result.get("measured_on")
         if on is not None and not (isinstance(on, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", on)):
             problems.append(f"{name}: measured_on is the day it was measured, YYYY-MM-DD, or null when unknown")
-        if "sampling" in result and not cardlib.sampled_eval(result["measured_with"]):
-            problems.append(f"{name}: sampling states a crit-eval-v7 result's non-default sampling")
+        if "sampling" in result and cardlib.crit_eval(result["measured_with"]) \
+                and not cardlib.sampled_eval(result["measured_with"]):
+            problems.append(f"{name}: sampling states a crit-eval-v7 result's non-default sampling, or the sampling a "
+                            "self-reported decode ran at")
+        if not cardlib.crit_eval(result["measured_with"]):
+            problems += greedy_problems(name, result)
         if not MODE.fullmatch(str(result.get("quality_mode"))) or result.get("quality_mode") not in cardlib.quality_modes():
             problems.append(f"{name}: quality_mode is one of {', '.join(cardlib.quality_modes())} (schemas/quality-modes.yaml), "
                             f"not {result.get('quality_mode')}: every result states the mode it was judged in")

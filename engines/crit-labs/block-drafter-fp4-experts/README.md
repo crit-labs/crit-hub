@@ -7,9 +7,9 @@
 > [!NOTE]
 > **Contributed by** [crit-labs](https://github.com/crit-labs)
 
-| Quality mode | Decode (sampled) | Decode (greedy) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| speed (rows: decode row-exact, prompt row-exact) | **196.7 tok/s** | **234.4 tok/s** | **8,036 tok/s** | **141 ms** | **+42.0% vs reference** | **0.19** | **200,000 tok** |
+| Quality mode | Decode (sampled) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| speed (rows: decode row-exact, prompt row-exact) | **196.7 tok/s** | **8,036 tok/s** | **141 ms** | **+42.0% vs reference** | **0.19** | **200,000 tok** |
 
 - **Measured with:** crit Eval (crit-eval-v0.8.1, decode sampled at the model's defaults) · [crit-eval.json](evidence/crit-eval.json)
 - **Track:** open: any choice the protocol allows (a budget of its own, drafter, settings per case)
@@ -51,7 +51,6 @@
 | Measurement | Value |
 | :--- | ---: |
 | Decode, sampled (temperature 1.0) | 196.7 tok/s |
-| Decode, greedy | 234.4 tok/s |
 | Tokens per decode round, sampled | 2.5 |
 | Prefill | 8,036 tok/s, 5% of its ceiling |
 | Time to first token | 141 ms |
@@ -71,15 +70,15 @@
 | VRAM free at the full context | 2.43 GB |
 | Load time | 42.2 s |
 
-| Speed case | Prompt tokens | Decode, sampled | Decode, greedy | Tokens per round | First token |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| chat | 95 | 174.6 tok/s | 221.2 tok/s | 2.2 | 76 ms |
-| code | 111 | 218.4 tok/s | 215.0 tok/s | 2.8 | 78 ms |
-| math | 209 | 194.6 tok/s | 220.3 tok/s | 2.4 | 78 ms |
-| tool-call | 2,268 | 236.6 tok/s | 302.7 tok/s | 3.1 | 286 ms |
-| long-summary | 3,584 | 167.8 tok/s | 223.0 tok/s | 2.1 | 445 ms |
+| Speed case | Prompt tokens | Decode, sampled | Tokens per round | First token |
+| :--- | ---: | ---: | ---: | ---: |
+| chat | 95 | 174.6 tok/s | 2.2 | 76 ms |
+| code | 111 | 218.4 tok/s | 2.8 | 78 ms |
+| math | 209 | 194.6 tok/s | 2.4 | 78 ms |
+| tool-call | 2,268 | 236.6 tok/s | 3.1 | 286 ms |
+| long-summary | 3,584 | 167.8 tok/s | 2.1 | 445 ms |
 
-| Context | Decode | First token | Prefill | Tokens per round |
+| Context | Decode, sampled | First token | Prefill | Tokens per round |
 | :--- | ---: | ---: | ---: | ---: |
 | 32,768 | 192.2 tok/s | 3.3 s | 7,925 tok/s | 2.6 |
 | 200,000 | 128.5 tok/s | 67.6 s | 2,956 tok/s | 2.4 |
