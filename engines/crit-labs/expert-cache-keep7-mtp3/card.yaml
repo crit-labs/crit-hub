@@ -1,0 +1,123 @@
+# yaml-language-server: $schema=../../../schemas/card.schema.json
+title: expert-cache-keep7-mtp3
+summary: Qwen3.8-Flash-Next FP4-Local, speed, routed experts in host memory behind a device cache, 7 of 10 routes, MTP, 200K
+origin: crit
+contributor:
+  name: crit-labs
+  repository: https://github.com/crit-labs/crit
+license: Apache-2.0
+features:
+- openai-api
+- tool-calls
+- speculative
+source:
+  repository: https://github.com/crit-labs/crit-engines
+  revision: 1b575de12cbcb34e5f16b41b3e41dbf31825664b
+  path: expert-cache-keep7-mtp3
+requirements:
+  platforms:
+  - wsl2
+  gpu_arch:
+  - sm_120a
+  gpu_memory_gb: 32
+  cuda: '13.1'
+  runtime: crit Core plugin package, crit 0.30.0, torch 2.14.1+cu130, Triton 3.8.0; the 66 GB expert store in host memory
+checkpoints:
+  qwen3.8-flash-next@FP4-Local:
+    repository: nvidia/Qwen3.8-Flash-Next-FP4-Local
+    revision: b9ce18a6887e18c089fdea8509a33e63429a3300
+built:
+  hours: 6.917
+  agent_tokens: 73513510
+  api_usd: 23.8322
+  agent: Claude Code
+  candidates: 9
+results:
+- gpu: rtx5090
+  model: qwen3.8-flash-next@FP4-Local
+  track: closed
+  measured_with: crit-eval-v0.10.0
+  measured_on: '2026-12-10'
+  quality_mode: speed
+  exactness:
+    decode: repeatable
+    prompt: exact
+  hardware: Ubuntu 24.04.4 LTS (WSL); AMD Ryzen 5 9600 6-Core Processor (6/12 cores); 79 GiB RAM; NVIDIA GeForce RTX 5090 32 GiB, PCIe 4.0 x16 (GPU supports 5.0)
+  stats:
+    decode_tok_s: 127.3
+    prefill_tok_s: 1336
+    ttft_ms: 1510
+    ppl:
+      vs_reference: 1.04
+    kld_mean: 0.1
+    context_tokens: 200000
+  more:
+    greedy_decode_tok_s: 137.8
+    long_context_decode_tok_s: 90.9
+    heldout_decode_tok_s: 92.1
+    quality_budget_pct: 36.3
+  throughput:
+  - concurrency: 1
+    tok_s: 80.6
+  - concurrency: 2
+    tok_s: 87.5
+  - concurrency: 4
+    tok_s: 75.8
+  evidence:
+  - file: evidence/crit-eval.json
+    sha256: 71df6bacee41ca100a7b576d4d4f7233a732f35cc847724b0d3a97aba90e62e1
+readme:
+  intro: |
+    - A crit plugin package for Qwen3.8-Flash-Next, a mixture-of-experts model with 512 routed experts, hybrid gated-delta and sparse attention layers, gated residual streams and n-gram embeddings; the plugins are copies of crit's library (model plugin `qwen4-exp-model` over the models core `model-template`), one of them with a fix written for this engine
+    - Runs NVIDIA's FP4-Local checkpoint (117 GB: NVFP4 experts, MXFP8 attention and gated-delta projections, an NVFP4 n-gram table) on one 32 GB GPU, judged in crit Eval's `speed` quality mode with exactness relaxed
+    - The routed experts (66 GB) live in host memory behind an elastic device cache; misses cross the PCIe link
+    - Keeps 7 of the router's 10 routes a token, which cuts the misses: the approximation exactness relaxed allows, judged inside the drift budget
+    - Drafts 3 tokens a round with the checkpoint's own MTP layer inside Core's captured rounds, with rejection sampling on the device
+    - 200,000 tokens of context; closed track
+    - Replaces `ranked-expert-cache-mtp3` for this model and GPU: 127.3 against 108.3 tok/s sampled decode, 36% against 62% of the drift budget (measured with crit-eval-v0.10.0 against v0.8.1)
+  design: |
+    | Slot | Plugin and settings |
+    | --- | --- |
+    | Model | `qwen4-exp-model` over `model-template`: the hybrid layout's 48 layers, the MTP layer as the device draft head (`mtp: true`, `width: 3`) |
+    | Experts | `expert-offload`: the routed experts in host memory behind an elastic device cache of about 8,800 of the 25,088 experts, misses copied over the link (`misses: auto` picks the link, 104 us a missed expert against the CPU tier's 297), 7 of the router's 10 routes a token kept (`keep_routes: 7`, not renormalized); `expert-tensors`; `topk-router`: softmax scores before selection, renormalized |
+    | Projections | `quantized-projections`: the stored NVFP4 and MXFP8 matrices, the head in FP8 (`head: fp8`) |
+    | Embeddings and placement | `lookup-table-rows`: the n-gram and embedding tables read as file rows off the device (`place: files`); `device-placement`: tables off the device |
+    | KV cache and attention | `attention-state`: elastic pages; `partitioned-attention`; the sparse indexer's select in a fixed-size workspace (written for this engine) |
+    | Recurrence | `recurrent-state-recovery` over `sequential-recurrence`, elastic |
+    | Norms | `fused-norms` |
+    | Sampling and drafting | `token-constraints` in Core's native sampler; `greedy-head-drafter` width 3 and `chain-verifier` |
+  measured: |
+    - crit Eval (crit-eval-v0.10.0) of sealed candidate-0009 of run-20261210T102906Z-ef4a60ce, certified, at 200,000 tokens of context, closed track
+    - Decode is sampled at the model's generation_config (temperature 1.0, top_p 0.95, top_k 20): 127.3 tok/s at 3.16 tokens a round, 25% of the 501 tok/s ceiling Eval prices for this drafter. By case: chat 171, code 120, math 116, tool-call 111, long-summary 107, agent-long 131
+    - A model pass takes 20.2 ms against a 4.6 ms floor priced from the placement's tiers: at a 91% expert cache hit rate the misses cross a PCIe 4.0 x16 link, which the engine drives at 25 GiB/s, 94% of a raw pinned copy
+    - Prefill 1,336 tok/s and a 1.51 s geometric-mean first token (chat 0.47 s); a follow-up turn's first token after 0.37 to 0.49 s from the prompt cache
+    - Every lever that paid cut expert traffic over the link (Eval's speed cases): draft width 3 instead of 4 +6.2% decode; 9 of 10 routes +15.5%; 8 routes +9.9% decode and +5.1% prefill; 7 routes +5.2% decode and +11.9% prefill. 6 routes failed quality at 102% of the drift budget
+    - Measured and left out: the ranked cache policy (95.3 against 97.9 tok/s), draft width 5 (91.4 tok/s), 256 swaps and 64 fill blocks (neutral)
+    - Long context: 105 tok/s at 32K and 78 tok/s at 200K; held-out prompts in other languages and code decode at 92 tok/s
+  checks: |
+    - **Gates:** every gate of the certified Eval that ran passed: coverage (6 of 6 speed cases), repeatable, request history, prompt cache, quality (36.3% of the drift budget), sampling, capacity at 200,000 tokens, retrieval at 4K, 32K and 200K, lower context, concurrency and host quiet; generality was not measured (no earlier candidate of the run had an Eval to compare against)
+    - **Closed track:** the quality mode at its protocol budget, one engine load, and a draft step that reads no more than the checkpoint's own draft layer and head (1.48 GB)
+    - **Functional:** `crit run serve --check` passed the plugin tests, the serving checks, crit smoke at 200,000 and 49,152 tokens, a 200,000-token prompt, step memory and memory returned at close
+    - **Drafting:** greedy drafted output is token for token what plain greedy decoding produces (2 of 2 cases)
+    - **Concurrency:** 1, 2 and 4 clients, every reply equal to the serial one
+  limits: |
+    - Quality mode speed: keeping 7 of 10 routes changes the model; the worst path (a 32,768-token text's prompt rows) uses 36% of the drift budget, top-1 agreement 0.90 on it
+    - Bound by the PCIe link: on this machine's PCIe 4.0 x16 every miss costs about 104 us; a 512-token prompt takes about 1.9 s to its first token, one sweep of the 50 GB of experts not on the device
+    - A prompt that fills 200,000 tokens gets its first token after about 113 s
+    - Concurrency is weak: one client 81 tok/s, two 88, four 76, since every client's rows add expert misses over the same link
+    - A freshly opened engine is slower at first: first-time decode 112 tok/s against 127 settled
+    - Needs host memory for the 66 GB expert store (measured on a host with 79 GiB)
+    - Built on crit's main after 0.29.0 (its token-sampling copy has Core's DRY sampling law), so it needs crit 0.30.0; tested only on WSL2 Ubuntu 24.04 with torch 2.14.1+cu130, Triton 3.8.0 and the CUDA 13.1 toolkit, on one RTX 5090 with PCIe 4.0 x16
+  build_and_chat: |
+    ```sh
+    git clone https://github.com/crit-labs/crit-engines && git -C crit-engines checkout 1b575de12cbcb34e5f16b41b3e41dbf31825664b
+    crit pull crit-labs/expert-cache-keep7-mtp3
+    crit serve --engine crit-labs/expert-cache-keep7-mtp3
+    ```
+
+    - `engine/` is a plugin package: crit's plugin loader assembles it from `engine/configuration.json`, and crit's kernels compile at load
+    - Needs a Python environment with crit 0.30.0, torch 2.14.1+cu130 and Triton 3.8.0
+    - Check the checkpoint from a crit-hub checkout: `python -B tools/verify_model.py engines/crit-labs/expert-cache-keep7-mtp3 /path/to/checkpoint`
+    - Chat at `http://127.0.0.1:8000/v1` (OpenAI-compatible)
+  credits: |
+    Credits and licenses are in [THIRD_PARTY.md](https://github.com/crit-labs/crit-engines/blob/1b575de12cbcb34e5f16b41b3e41dbf31825664b/expert-cache-keep7-mtp3/THIRD_PARTY.md) and [LICENSES.txt](https://github.com/crit-labs/crit-engines/blob/1b575de12cbcb34e5f16b41b3e41dbf31825664b/expert-cache-keep7-mtp3/LICENSES.txt), next to the source. The checkpoint is under the NVIDIA Open Model Agreement, its base model under the Qwen Community License 1.0.
