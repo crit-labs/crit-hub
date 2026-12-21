@@ -172,8 +172,9 @@ people read. [`_template/card.yaml`](_template/card.yaml) documents every key; i
   and SHA-256. A crit engine's card.lock.json may also publish a route per checkpoint under `routes`
   (written by the exporter): the folder of the source that is its package (`path`, `engine` for an
   export), that folder's crit route digest as exported (`source_digest`, which `crit pull` checks) and
-  the sealed run's `provenance`. `crit pull --checkpoint` installs each checkpoint's route into one
-  engine on the user's machine. The website reads the checkpoint's base model, lab and quantization from Hugging Face,
+  the sealed run's `provenance`, keyed by the model, or by `<model>:<name>` for one of several routes
+  of a checkpoint (fast, exact, long; the exporter's `--route NAME`). `crit pull --checkpoint MODEL
+  [--route NAME]` installs each route into one engine on the user's machine. The website reads the checkpoint's base model, lab and quantization from Hugging Face,
   so a checkpoint whose model card names its `base_model` lands under the right model by itself.
 - **`supports`** (optional): further pairs it runs that nobody has measured yet.
 - **`derived_from`** (optional, written by the exporter): the crit-hub engine the run started from

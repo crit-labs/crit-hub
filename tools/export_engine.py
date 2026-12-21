@@ -314,6 +314,8 @@ def result_entry(results):
 
 
 def export_entry(args):
+    if args.route is not None and not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", args.route):
+        raise ValueError("A route's name is lowercase letters, digits, dots, underscores or hyphens")
     for name in (args.gpu, args.model):
         if not re.fullmatch(r"[A-Za-z0-9@_.+-]+", name) or name in (".", ".."):
             raise ValueError("GPU/model must be a single folder name")
@@ -391,8 +393,9 @@ def export_entry(args):
     # exported and the sealed run that measured it. The top-level provenance is the same run's, for a crit from
     # before routes.
     route = {"path": "engine", "source_digest": source_digest, "provenance": provenance}
+    key = f"{args.model}:{args.route}" if args.route else args.model
     cardlib.write(target, card, {"checkpoints": {args.model: locked}, "provenance": provenance,
-                                 "routes": {args.model: route}})
+                                 "routes": {key: route}})
     drawn = cardlib.charts(target, card)
     cardlib.write_charts(target, drawn)
     (target / "README.md").write_text(cardlib.render(card, list(drawn), cardlib.measurements(target, card)), encoding="utf-8", newline="\n")
@@ -420,6 +423,8 @@ if __name__ == "__main__":
         q.add_argument("--source-repo", default="https://github.com/crit-labs/crit-engines", help="https URL the crit-engines commit is pushed to (default: %(default)s)")
         q.add_argument("--gpu", required=True, help="GPU id the candidate was measured on, e.g. rtx5090")
         q.add_argument("--model", required=True, help="model id, <model>@<encoding>, e.g. qwen3.8-27b@NVFP4")
+        q.add_argument("--route", help="the route's name when the engine publishes several for the model (fast, "
+                                       "exact, long): card.lock.json's routes key becomes <model>:<name>")
         q.add_argument("--model-repo", required=True, help="Hugging Face repository, e.g. unsloth/Qwen3.8-27B-NVFP4")
         q.add_argument("--model-revision", required=True, help="full commit of that repository the run used")
         q.add_argument("--contributor", required=True, help="your GitHub account or organization: credited in the README and the engine's folder, engines/<contributor>/<name>/")

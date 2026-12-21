@@ -71,6 +71,8 @@ class LockRouteTests(unittest.TestCase):
     def test_a_route_per_checkpoint_passes(self):
         self.assertEqual(check_engines.check_lock(self.card, self.lock), [], "a lock without routes still passes")
         self.assertEqual(self.with_routes({self.model: self.route()}), [])
+        self.assertEqual(self.with_routes({self.model: self.route(), f"{self.model}:exact": self.route()}), [],
+                         "a checkpoint may have several routes")
         cardlib.write(self.folder, self.card, self.lock | {"routes": {self.model: self.route()}})
         self.assertEqual(check_engines.check(self.folder), [])
 
@@ -82,6 +84,7 @@ class LockRouteTests(unittest.TestCase):
             ({self.model: self.route(provenance={})}, "provenance needs the sealed run_id"),
             ({self.model: {"path": "engine"}}, r"is \{path, source_digest, provenance\}"),
             ({}, r"routes is \{<model>"),
+            ({f"{self.model}:Fast!": self.route()}, "a route's name"),
         ]
         for routes, message in cases:
             with self.subTest(message=message):
