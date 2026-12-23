@@ -267,7 +267,7 @@ def result_entry(results):
         values = [v for v in (cardlib.worst_quality(r, field) for r in results) if v is not None]
         return max(values) if values else None
 
-    tokens = {(r.get("context") or {}).get("tokens") for r in results}
+    tokens = {cardlib.served_context(r) for r in results}
     ppl, kld, budget = worst("ppl_ratio"), worst("kld_mean"), worst("budget_used")
     # crit-hub reports decode sampled only: from crit-eval-v7 the sampled suite's; through v6 (greedy only) none.
     # Before crit-eval-v0.8.0 the held-out prompts, the long-context curve and the concurrency levels decoded

@@ -325,6 +325,15 @@ def throughput_score(data, clients):
     return level.get("aggregate_tps") if isinstance(level, dict) and level.get("qualified") else None
 
 
+def served_context(data):
+    """The context a crit Eval result file served in full: its required context where the curve measured that point,
+    None where it did not (a run without --certify never serves it)."""
+    context = (data.get("context") or {}) if isinstance(data, dict) else {}
+    tokens = context.get("tokens")
+    point = (context.get("points") or {}).get(str(tokens))
+    return tokens if isinstance(point, dict) and point.get("status") == "measured" else None
+
+
 def worst_quality(data, field):
     """The worst path's figure in a crit Eval result's quality section. Perplexity counts only the served paths
     when the result has them: from crit-eval-v0.2.1 prompt positions report a perplexity ratio that KLD judges."""
@@ -742,7 +751,7 @@ def measurement_tables(data):
     draft, floor = _dig(headroom, ("projection", "draft_ms")), _dig(headroom, ("projection", "draft_floor_ms"))
     if speculative and _num(draft) and _num(floor):
         rows.append(("Draft step", f"{draft:.2f} ms, against {floor:.2f} ms of reads"))
-    row("Context", data, "context", "tokens", fmt=lambda v: f"{v:,} tokens")
+    row("Context", served_context(data), fmt=lambda v: f"{v:,} tokens")
     row("VRAM free at the full context", data, "context", "device_memory", "free_bytes", fmt=lambda v: f"{v / 1e9:.2f} GB")
     start = g("start") or {}
     if _num(start.get("seconds")):

@@ -573,9 +573,10 @@ def check_crit_eval(name, result, loaded):
                 problems.append(f"{name}: {key} {value} is not the range of its result files' {field}, {scores}")
         elif len(loaded) != 1 or not matches(value, scores[0]):
             problems.append(f"{name}: {key} {value} is not its result file's {field}, {scores}")
-    tokens = {(data.get("context") or {}).get("tokens") for _, data in loaded}
+    tokens = {cardlib.served_context(data) for _, data in loaded}
     if stats["context_tokens"] is not None and tokens != {stats["context_tokens"]}:
-        problems.append(f"{name}: context_tokens {stats['context_tokens']} is not its result files' context, {sorted(tokens, key=str)}")
+        problems.append(f"{name}: context_tokens {stats['context_tokens']} is not the context its result files served, "
+                        f"{sorted(tokens, key=str)} (None: never served in full; crit eval run --certify serves it)")
     derived = {
         "ppl": ("ppl_ratio", 1, (stats["ppl"] or {}).get("vs_reference")),
         "kld_mean": ("kld_mean", 1, stats["kld_mean"]),
