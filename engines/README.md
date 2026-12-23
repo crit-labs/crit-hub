@@ -114,7 +114,7 @@ contributed the engine.
   checkpoint's stored weights with exact activations: `preserve` by a budget that keeps the
   output close to the checkpoint's, `speed` by a wider budget of its own that only keeps out a
   broken engine, whatever format the checkpoint is stored in. crit Eval
-  records it in the result file (`requirements.quality_mode`, from crit-eval 0.2.0), and every
+  records it in the result file (`requirements.quality_mode`), and every
   result states it as `quality_mode`: a result that states none, or a result file that records
   none, fails the check. The run chooses the mode, not the engine's arithmetic, so the README, the
   website and `/index.json` show every result's mode beside its benchmark, and the website groups

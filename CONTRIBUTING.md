@@ -68,7 +68,7 @@ and SPEC's base and peak do. The website shows the closed track by default.
   layers (its MTP head) as the only drafter where it has them, no drafter trained or picked elsewhere. A
   crit Eval result file that records `track.closed` checks what it can of this (`track.closed`: the quality
   mode at its budget, one engine load, a draft step no bigger than the checkpoint's own draft layers), and
-  `tools/check_engines.py` refuses a closed result whose files do not qualify; a file from before those
+  `tools/check_engines.py` refuses a closed result whose files do not qualify; a file without those
   checks qualifies in `preserve` at preserve's budget only. The rest is your declaration.
 - **open**: anything else the protocol allows: a budget of its own, other drafters, settings per case.
 
