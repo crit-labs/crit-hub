@@ -35,18 +35,27 @@ crit-eval-v7; your own decode or throughput states the sampling it ran at (`samp
 decode is not shown anywhere ([decode](engines/README.md#stats)).
 
 crit Eval needs no crit engine:
-[`crit eval run --url`](https://github.com/crit-labs/crit/blob/main/docs/eval/README.md#engines-behind-a-server)
+[`crit eval run --url`](https://github.com/crit-labs/crit-eval/blob/main/docs/README.md#engines-behind-a-server)
 measures any engine behind an OpenAI-compatible chat API, sending every prompt to
-`/chat/completions` and scoring quality on the engine's own replies. Run it on the commit you pin:
+`/chat/completions`. Install it with `python -m pip install "crit-eval[reference]"` (the command is then
+`crit-eval`) or with crit, and run it on the commit you pin:
 
 ```sh
+crit eval probe --out device.json
 crit eval run --url http://127.0.0.1:8000/v1 --model <model folder> --data <prepared Eval data> \
-  --context <the context the server was started with> --out result.json
+  --device device.json --context <the context the server was started with> --certify --out result.json
 ```
 
-Prepare the Eval data and score the reference first (`crit eval prepare` and `crit eval reference`,
-as crit's [Eval guide](https://github.com/crit-labs/crit/blob/main/docs/eval/README.md) describes),
-or the result carries no quality figures. Then copy `result.json` to `evidence/crit-eval.json`.
+- **`--certify`** measures every stage and serves one request that fills the context your card will state. Without it a
+  run stops where its time budget ends and never serves that context. `--profile hub`, for a server started with
+  200,000 tokens, does the same with the settings fixed.
+- **Quality** needs the reference's scores in the data first: `crit eval fetch` gets a published set, else
+  `crit eval prepare` and `crit eval reference` make them
+  ([guide](https://github.com/crit-labs/crit-eval/blob/main/docs/README.md)). It also needs a server that scores fixed
+  texts, as `crit serve` does; another server's result carries no perplexity or KL divergence, and its card says
+  `null`.
+
+Then copy `result.json` to `evidence/crit-eval.json`.
 
 ## Closed and open tracks
 
@@ -140,7 +149,8 @@ measured with `crit eval run --url`). On a GPU and model the card measured, your
 mode the result was judged in (`crit bench` measures in it; with `crit eval run`, pass its `--quality-mode`); on
 one it did not, a new **result** (with `by`), which leaves the card's `supports`. Your result file goes into `evidence/` as
 the next `crit-eval-N.json`, unchanged, and every figure must be what it holds, as for the contributor's
-own. The engine's folder is its contributor's: they approve the pull request (Who approves and merges).
+own. The engine's folder is its contributor's: they approve the pull request
+([Who approves and merges](#who-approves-and-merges)).
 
 ## Update an engine
 
