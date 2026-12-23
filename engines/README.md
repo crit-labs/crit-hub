@@ -1,3 +1,8 @@
+# Engines
+
+Every engine on crit-hub is one folder here. This page says what the folder holds, what each figure on its card means
+and what every key of the card is. To add an engine, follow [CONTRIBUTING.md](../CONTRIBUTING.md).
+
 ## Engine folder layout
 
 Each engine lives once, in `engines/<owner>/<name>/`: `<owner>` is the contributor's GitHub
@@ -202,5 +207,3 @@ people read. [`_template/card.yaml`](_template/card.yaml) documents every key; i
 A GPU id is the card in lowercase, such as `rtx5090`; a model id is the model in lowercase and its
 encoding, such as `qwen3.8-27b@NVFP4`. Reuse the ids other engines here already use so an engine
 lands on the same page as the others for that GPU and model.
-
-To add an engine, follow [CONTRIBUTING.md](../CONTRIBUTING.md).
