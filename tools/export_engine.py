@@ -11,7 +11,7 @@ commit as <crit-engines commit>, which entry fills in. --eval names the candidat
 attempts (attempt-0003): entry copies each result into evidence/ as crit-eval.json (then
 crit-eval-2.json and on) and fills the result's six stats and further figures from them; without
 --eval, fill them in as your own report. A run started from a crit-hub engine (crit run create
---from-engine) gives the card derived_from, and a run with cost.json (crit run cost) gives it built.
+--from-engine) or built onto one (--onto) gives the card derived_from, and a run with cost.json (crit run cost) gives it built.
 Then fill in the summary, license, features and requirements in card.yaml and render the README with
 tools/card.py before tools/check_engines.py passes. Both steps verify the complete seal, and both
 destinations must be new.
@@ -313,6 +313,60 @@ def result_entry(results):
     return {**entry, "stats": stats, "more": more, **({"throughput": throughput} if throughput else {})}
 
 
+def lineage(spec, hub):
+    """derived_from for a run's card, and what the contributor has to fill in where the records name no crit-hub engine
+    (None otherwise). A run started from a crit-hub engine (crit run create --from-engine) recorded it. One built onto an
+    engine of routes (--onto) recorded a folder on this machine and the route it started from, whose own origin leads
+    to the crit-hub engine (onto_parent)."""
+    origin = spec.get("origin_engine")
+    if origin:
+        return {"engine": origin["engine"], "source": {k: v for k, v in origin["source"].items() if v is not None}}, None
+    if not spec.get("onto_engine"):
+        return None, None
+    found = onto_parent(spec["onto_engine"], hub)
+    return found, None if found else (
+        "the run was built onto an engine whose crit-hub engine its records do not give: if it is on crit-hub, fill in "
+        "derived_from in card.yaml")
+
+
+def onto_parent(onto, hub):
+    """The crit-hub engine that the route a run was built onto came from, as derived_from, or None. Read from the
+    route's record while its engine still holds it at the digest the run started from: an engine of `hub` measured by
+    the same sealed candidate or, for a route crit pull installed, one whose source is the folder it was pulled from.
+    The engine's own name and where the route was taken from say nothing: a combined engine is no crit-hub engine."""
+    base = onto["base"]
+    routes = (Path(onto["folder"]) / "routes").glob("*/route.json")
+    route = next((r for r in map(read, routes) if (r.get("route"), r.get("digest")) == (base["route"], base["digest"])), None)
+    origin = (route or {}).get("origin") or {}
+    pulled = origin.get("source") if origin.get("kind") == "pull" else None
+
+    def candidate(record):
+        named = (record or {}).get("run_id"), (record or {}).get("candidate_id")
+        return named if all(named) else None
+
+    def place(source):
+        return str(source.get("repository")).rstrip("/"), source.get("path")
+    measured_by = candidate(origin.get("provenance") if pulled else origin)
+    same_run, same_source = [], []
+    for path in sorted((hub / "engines").glob("*/*/card.lock.json")):
+        if path.parent.parent.name.startswith("_"):
+            continue
+        card = cardlib.load(path.parent)
+        entry = f"{path.parent.parent.name}/{path.parent.name}", card["source"]
+        if card.get("origin") != "crit":
+            continue
+        if measured_by and candidate(read(path).get("provenance")) == measured_by:
+            same_run.append(entry)
+        if pulled and place(card["source"]) == place(pulled):
+            same_source.append(entry)
+    found = same_run or same_source
+    if len(found) != 1:
+        return None
+    engine, source = found[0]
+    source = pulled or source
+    return {"engine": engine, "source": {k: source[k] for k in ("repository", "revision", "path") if source.get(k)}}
+
+
 def export_entry(args):
     for name in (args.gpu, args.model):
         if not re.fullmatch(r"[A-Za-z0-9@_.+-]+", name) or name in (".", ".."):
@@ -356,12 +410,8 @@ def export_entry(args):
     if LOCAL_PATH.search(json.dumps(provenance)) or run.parent.as_posix() in json.dumps(provenance):
         raise ValueError("Local path in the candidate's toolchain record; describe the toolchain without it")
     locked = checkpoint(args.model_repo, args.model_revision, read(run / "inputs.json")["model_manifest"])
-    lineage = {}
-    # A run started from a crit-hub engine (crit run create --from-engine) names it; the new engine derives from it.
-    origin = read(run / "run.json")["spec"].get("origin_engine")
-    if origin:
-        lineage["derived_from"] = {"engine": origin["engine"],
-                                   "source": {k: v for k, v in origin["source"].items() if v is not None}}
+    derived, unknown = lineage(read(run / "run.json")["spec"], Path(args.hub).resolve())
+    history = {"derived_from": derived} if derived else {}
     # What the run took (crit run cost): hours, the agent's tokens, their API-equivalent price, the agent.
     if (run / "cost.json").is_file():
         cost = read(run / "cost.json")
@@ -371,7 +421,7 @@ def export_entry(args):
         built = {"hours": cost["run"].get("active_hours", cost["run"]["hours"]), "agent_tokens": cost["run"]["tokens"]["total"],
                  "api_usd": cost["run"]["usd"],
                  "agent": cost.get("agent"), "candidates": len(cost["candidates"])}
-        lineage["built"] = {k: v for k, v in built.items() if v is not None}
+        history["built"] = {k: v for k, v in built.items() if v is not None}
     # The summary, license, features and requirements are the contributor's to fill in.
     card = {
         "title": args.name,
@@ -383,7 +433,7 @@ def export_entry(args):
         "source": {"repository": args.source_repo, "revision": revision, "path": args.name},
         "requirements": {"platforms": [], "gpu_arch": [], "gpu_memory_gb": None, "cuda": None},
         "checkpoints": {args.model: {"repository": locked["repository"], "revision": locked["revision"]}},
-        **lineage,
+        **history,
         "results": [measured(args, seal, package.parent, target)],
         "readme": sections,
     }
@@ -396,6 +446,7 @@ def export_entry(args):
     cardlib.write_charts(target, drawn)
     (target / "README.md").write_text(cardlib.render(card, list(drawn), cardlib.measurements(target, card)), encoding="utf-8", newline="\n")
     print(json.dumps({"export": str(target), "source": f"{args.source_repo}/tree/{revision}/{args.name}", "verified_seal_files": len(seal["files"]),
+                      **({"derived_from": unknown} if unknown else {}),
                       "next": "fill in summary, license, features and requirements in card.yaml, then python -B tools/card.py on the folder"}))
 
 

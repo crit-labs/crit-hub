@@ -98,7 +98,8 @@ and SPEC's base and peak do. The website shows the closed track by default.
    checkpoint's files, the sealed run's provenance and the engine's route (`engine/` and its route
    digest, which `crit pull` checks); and, for each `--eval attempt-N`, the
    candidate's sealed crit Eval result in `evidence/`, from which it fills the six stats, further
-   figures and throughput by concurrency.
+   figures and throughput by concurrency. A run built from or onto a crit-hub engine names it in
+   `derived_from`; where the run's records do not lead to one, the exporter says so and you fill it in.
 4. **Fill in the card**: summary, license, features and requirements, the `build` command when the
    source needs one (what `crit pull` runs in `engine/`), and any downloads: list a drafter's files
    with `python -B tools/lock_download.py engines/<owner>/<name> <drafter folder> --repository ...

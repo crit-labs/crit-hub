@@ -107,7 +107,7 @@
     },
     "derived_from": {
       "type": "object", "additionalProperties": false, "required": ["engine", "source"],
-      "description": "The crit-hub engine the run that built this one started from (crit run create --from-engine); written by tools/export_engine.py.",
+      "description": "The crit-hub engine the run that built this one started from (crit run create --from-engine) or built onto (--onto); written by tools/export_engine.py.",
       "properties": {
         "engine": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", "description": "<owner>/<name> in crit-hub."},
         "source": {

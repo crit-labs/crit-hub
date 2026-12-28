@@ -151,14 +151,14 @@ def check_identity(folder, card):
 
 
 def check_lineage(card):
-    """derived_from (the crit-hub engine the run started from) and built (what the run took), both written by
+    """derived_from (the crit-hub engine the run started from or built onto) and built (what the run took), both written by
     tools/export_engine.py from the run's records."""
     problems = []
     derived = card.get("derived_from")
     if derived is not None:
         if not isinstance(derived, dict) or set(derived) != {"engine", "source"} or not ENGINE_ID.fullmatch(str(derived.get("engine"))):
             problems.append("card.yaml derived_from is {engine: <owner>/<name>, source: {repository, revision, path}}: the crit-hub "
-                            "engine the run started from")
+                            "engine the run started from or built onto")
         else:
             source = derived["source"]
             if (not isinstance(source, dict) or set(source) - {"repository", "revision", "path"}

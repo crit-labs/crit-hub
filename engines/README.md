@@ -181,7 +181,7 @@ people read. [`_template/card.yaml`](_template/card.yaml) documents every key; i
   so a checkpoint whose model card names its `base_model` lands under the right model by itself.
 - **`supports`** (optional): further pairs it runs that nobody has measured yet.
 - **`derived_from`** (optional, written by the exporter): the crit-hub engine the run started from
-  (`crit run create --from-engine`), as `engine` (`<owner>/<name>`) and the `source` it pinned, so an
+  (`crit run create --from-engine`) or built onto (`--onto`), as `engine` (`<owner>/<name>`) and the `source` it pinned, so an
   improved, ported or adapted engine says where it came from.
 - **`built`** (optional, written by the exporter from the run's `cost.json`): what building the engine
   took, as `hours`, `candidates`, `agent_tokens`, `api_usd` and the `agent`.
