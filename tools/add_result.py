@@ -12,7 +12,6 @@ checkpoint the files name (--model when they name none); a model the card only s
 files locked first (--checkpoint FOLDER hashes a local copy into card.lock.json).
 """
 import argparse
-import hashlib
 import json
 import re
 import shutil
