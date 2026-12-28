@@ -80,6 +80,7 @@ requirements:
 # The Hugging Face checkpoint of every model the engine was measured on or supports, keyed by
 # model id: the model in lowercase and its encoding. Reuse the ids other engines already use.
 # card.lock.json lists every file of each measured checkpoint with its size and SHA-256.
+# A crit engine has exactly one; an external engine may list several.
 checkpoints:
   <model>@<encoding>:
     repository: <owner>/<name>

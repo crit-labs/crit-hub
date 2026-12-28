@@ -1,5 +1,5 @@
-"""Routes on cards: card.lock.json may publish a crit engine's route per checkpoint, the check holds it to its shape,
-and the exporter writes the route digest crit pull checks, by crit's algorithm (crit.engine.routes).
+"""Routes on cards: a crit engine is one checkpoint's, card.lock.json may publish its one route, the check holds it to its
+shape, and the exporter writes the route digest crit pull checks, by crit's algorithm (crit.engine.routes).
 
     python -B -m unittest discover -s tools
 """
@@ -68,11 +68,9 @@ class LockRouteTests(unittest.TestCase):
     def route(self, **changes):
         return {"path": "engine", "source_digest": "a" * 64, "provenance": self.lock["provenance"]} | changes
 
-    def test_a_route_per_checkpoint_passes(self):
+    def test_an_engines_one_route_passes(self):
         self.assertEqual(check_engines.check_lock(self.card, self.lock), [], "a lock without routes still passes")
         self.assertEqual(self.with_routes({self.model: self.route()}), [])
-        self.assertEqual(self.with_routes({self.model: self.route(), f"{self.model}:exact": self.route()}), [],
-                         "a checkpoint may have several routes")
         cardlib.write(self.folder, self.card, self.lock | {"routes": {self.model: self.route()}})
         self.assertEqual(check_engines.check(self.folder), [])
 
@@ -84,11 +82,33 @@ class LockRouteTests(unittest.TestCase):
             ({self.model: self.route(provenance={})}, "provenance needs the sealed run_id"),
             ({self.model: {"path": "engine"}}, r"is \{path, source_digest, provenance\}"),
             ({}, r"routes is \{<model>"),
-            ({f"{self.model}:Fast!": self.route()}, "a route's name"),
+            ({self.model: self.route(), f"{self.model}:exact": self.route()}, "a crit engine's one route"),
+            ({f"{self.model}:exact": self.route()}, "checkpoints lists no files of .*:exact"),
         ]
         for routes, message in cases:
             with self.subTest(message=message):
                 self.assertRegex("\n".join(self.with_routes(routes)), message)
+
+    def two_checkpoints(self, origin):
+        """The card and its lock with a second checkpoint, which the engine supports."""
+        other, pinned = "other@BF16", {"repository": "someone/other", "revision": "b" * 40}
+        self.card = self.card | {"origin": origin, "supports": [{"gpus": ["rtx5090"], "models": [other]}],
+                                 "checkpoints": self.card["checkpoints"] | {other: pinned}}
+        self.lock["checkpoints"][other] = pinned | {"files": [{"path": "a", "bytes": 1, "sha256": "c" * 64}]}
+        return check_engines.check_checkpoints(self.card, self.lock) + check_engines.check_lock(self.card, self.lock)
+
+    def test_a_crit_engine_is_one_checkpoints(self):
+        found = self.two_checkpoints("crit")
+        self.assertRegex(found[0], "card.yaml checkpoints lists 2: a crit engine is one checkpoint's")
+        self.assertRegex(found[1], "card.lock.json checkpoints lists 2")
+        self.assertEqual(len(found), 2)
+
+    def test_an_external_engine_may_run_several(self):
+        self.assertEqual(self.two_checkpoints("external"), [])
+
+    def test_a_result_on_another_gpu_keeps_the_one_checkpoint(self):
+        self.card["results"].append(copy.deepcopy(self.card["results"][0]) | {"gpu": "rtx4090"})
+        self.assertEqual(check_engines.check_checkpoints(self.card, self.lock), [])
 
     def test_an_external_engine_has_no_routes(self):
         self.card = self.card | {"origin": "external"}

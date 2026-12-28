@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": ["title", "summary", "origin", "contributor", "license", "features", "source", "requirements", "checkpoints", "results", "readme"],
   "properties": {
-    "title": {"type": "string", "description": "The README's title: <Model> @ <encoding> · <GPU> · <engine name>, or the engine name when it runs several.", "pattern": "^[^\\n]+$"},
+    "title": {"type": "string", "description": "The README's title: the engine's name, as its folder is named.", "pattern": "^[^\\n]+$"},
     "summary": {"type": "string", "description": "One line on what the engine does.", "maxLength": 120, "pattern": "^[^\\n]+$"},
     "origin": {"enum": ["crit", "external"], "description": "crit: exported from a sealed crit candidate; external: built with any other toolkit."},
     "contributor": {
@@ -89,7 +89,7 @@
       }
     },
     "checkpoints": {
-      "type": "object", "description": "The Hugging Face checkpoint of every measured or supported model, keyed by model id (qwen3.8-27b@NVFP4). card.lock.json lists the measured ones' files.",
+      "type": "object", "description": "The Hugging Face checkpoint of every measured or supported model, keyed by model id (qwen3.8-27b@NVFP4): exactly one for a crit engine, one or more for an external one. card.lock.json lists the measured ones' files.",
       "additionalProperties": {
         "type": "object", "additionalProperties": false, "required": ["repository", "revision"],
         "properties": {"repository": {"$ref": "#/$defs/hf_repository"}, "revision": {"$ref": "#/$defs/commit"}}

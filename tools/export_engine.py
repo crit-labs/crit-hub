@@ -6,7 +6,7 @@ candidate records or executable packages, which stay in the run. Commit that fol
 entry then writes engines/<contributor>/<name>/ in crit-hub, pinned to the crit-engines commit that
 holds the source (the checkout's HEAD, which must contain <name>/ with no uncommitted changes):
 card.yaml with the supplied README's sections, card.lock.json with the exact checkpoint,
-the sealed run's provenance and the checkpoint's route (engine/ and its route digest), and README.md rendered from the card. The supplied README writes the
+the sealed run's provenance and the engine's route (engine/ and its route digest), and README.md rendered from the card. The supplied README writes the
 commit as <crit-engines commit>, which entry fills in. --eval names the candidate's sealed crit Eval
 attempts (attempt-0003): entry copies each result into evidence/ as crit-eval.json (then
 crit-eval-2.json and on) and fills the result's six stats and further figures from them; without
@@ -314,8 +314,6 @@ def result_entry(results):
 
 
 def export_entry(args):
-    if args.route is not None and not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", args.route):
-        raise ValueError("A route's name is lowercase letters, digits, dots, underscores or hyphens")
     for name in (args.gpu, args.model):
         if not re.fullmatch(r"[A-Za-z0-9@_.+-]+", name) or name in (".", ".."):
             raise ValueError("GPU/model must be a single folder name")
@@ -389,13 +387,11 @@ def export_entry(args):
         "results": [measured(args, seal, package.parent, target)],
         "readme": sections,
     }
-    # One route per checkpoint (crit engine): the folder of the source that is its package, its route digest as
-    # exported and the sealed run that measured it. The top-level provenance is the same run's, for a crit from
-    # before routes.
+    # The engine's route: the folder of the source that is its package, its route digest as exported and the sealed
+    # run that measured it. The top-level provenance is the same run's, for a crit from before routes.
     route = {"path": "engine", "source_digest": source_digest, "provenance": provenance}
-    key = f"{args.model}:{args.route}" if args.route else args.model
     cardlib.write(target, card, {"checkpoints": {args.model: locked}, "provenance": provenance,
-                                 "routes": {key: route}})
+                                 "routes": {args.model: route}})
     drawn = cardlib.charts(target, card)
     cardlib.write_charts(target, drawn)
     (target / "README.md").write_text(cardlib.render(card, list(drawn), cardlib.measurements(target, card)), encoding="utf-8", newline="\n")
@@ -423,8 +419,6 @@ if __name__ == "__main__":
         q.add_argument("--source-repo", default="https://github.com/crit-labs/crit-engines", help="https URL the crit-engines commit is pushed to (default: %(default)s)")
         q.add_argument("--gpu", required=True, help="GPU id the candidate was measured on, e.g. rtx5090")
         q.add_argument("--model", required=True, help="model id, <model>@<encoding>, e.g. qwen3.8-27b@NVFP4")
-        q.add_argument("--route", help="the route's name when the engine publishes several for the model (fast, "
-                                       "exact, long): card.lock.json's routes key becomes <model>:<name>")
         q.add_argument("--model-repo", required=True, help="Hugging Face repository, e.g. unsloth/Qwen3.8-27B-NVFP4")
         q.add_argument("--model-revision", required=True, help="full commit of that repository the run used")
         q.add_argument("--contributor", required=True, help="your GitHub account or organization: credited in the README and the engine's folder, engines/<contributor>/<name>/")

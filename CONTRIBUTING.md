@@ -2,7 +2,13 @@
 
 Every working engine you add saves the next person from building it again. An engine is one folder,
 `engines/<your account>/<name>/`, named after its design, for example `mtp7-device-confidence`.
-Several designs can share a GPU and model, whether they were built with crit or not. The
+Several designs can share a GPU and model, whether they were built with crit or not.
+
+A crit engine is one model's: one checkpoint and one route, built for one GPU. A fast and an exact version are two
+engines, and so is a port to another GPU with its own kernel tuning. Whoever wants several models behind one address
+combines the engines on their own machine
+([combining engines](https://github.com/crit-labs/crit/blob/main/docs/ROUTES.md#combining-engines)), so export a route
+of a combined engine from its own run, as the engine it is. An external engine may list several checkpoints. The
 [folder layout](engines/README.md) describes what goes in it; in short, you write one file,
 `card.yaml`, and tools write the rest.
 
@@ -89,7 +95,7 @@ and SPEC's base and peak do. The website shows the closed track by default.
    the exporter fills in the commit.
 3. **Export the entry.** `python -B tools/export_engine.py entry` writes the folder: card.yaml with
    your README's sections, pinned to the crit-engines commit; card.lock.json with the
-   checkpoint's files, the sealed run's provenance and the checkpoint's route (`engine/` and its route
+   checkpoint's files, the sealed run's provenance and the engine's route (`engine/` and its route
    digest, which `crit pull` checks); and, for each `--eval attempt-N`, the
    candidate's sealed crit Eval result in `evidence/`, from which it fills the six stats, further
    figures and throughput by concurrency.

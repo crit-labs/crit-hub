@@ -15,8 +15,8 @@ throughput level must be what those files hold, and every decode figure sampled 
 any other result is the contributor's own report, and when evidence/self-reported.json is given
 every figure it states must be one that file records. A crit Eval result was judged in the quality mode its
 result files record (schemas/quality-modes.yaml lists the modes), which every card's result states as
-quality_mode. A crit engine's source is in
-crit-labs/crit-engines, pinned to a full commit, with its sealed run in card.lock.json.
+quality_mode. A crit engine is one checkpoint's: its source is in crit-labs/crit-engines, pinned to a full commit,
+with its sealed run in card.lock.json.
 """
 import argparse
 import datetime
@@ -343,6 +343,9 @@ def check_checkpoints(card, lock):
     checkpoints = card.get("checkpoints")
     if not isinstance(checkpoints, dict):
         return ["card.yaml checkpoints pins the Hugging Face checkpoint of every measured or supported model, keyed by model"]
+    if card.get("origin") == "crit" and len(checkpoints) != 1:
+        return [f"card.yaml checkpoints lists {len(checkpoints)}: a crit engine is one checkpoint's. Contribute an engine "
+                "for each; crit engine add --from combines them on the user's machine"]
     measured = {str(r.get("model")) for r in card.get("results") or [] if isinstance(r, dict)}
     supported = {str(m) for g in card.get("supports") or [] if isinstance(g, dict) and isinstance(g.get("models"), list)
                  for m in g["models"]} - measured
@@ -380,8 +383,10 @@ def check_lock(card, lock):
     if (not isinstance(lock, dict) or set(lock) - {"downloads", "routes"} != {"checkpoints", "provenance"}
             or not isinstance(lock["provenance"], dict)):
         return ['card.lock.json is {"checkpoints": {...}, "provenance": {...}}, with "downloads": [...] for drafters '
-                'and "routes": {...} for the route of each checkpoint']
+                'and "routes": {...} for the route of a crit engine']
     problems = check_provenance(card, lock["provenance"], "card.lock.json provenance")
+    if card.get("origin") == "crit" and isinstance(lock["checkpoints"], dict) and len(lock["checkpoints"]) != 1:
+        problems.append(f"card.lock.json checkpoints lists {len(lock['checkpoints'])}: a crit engine is one checkpoint's")
     if "routes" in lock:
         problems += check_routes(card, lock)
     return problems
@@ -398,22 +403,18 @@ def check_provenance(card, provenance, name):
 
 
 def check_routes(card, lock):
-    """card.lock.json routes: per checkpoint the engine's route for it (crit engine), keyed by the model, or by
-    <model>:<name> for one of several routes of a checkpoint (fast, exact, long), each as the folder of the card's source
-    that is its package, that folder's route digest as exported (source_digest, which crit pull checks) and the
-    sealed run that measured it. Only a crit engine has routes, and only for checkpoints the lock lists."""
+    """card.lock.json routes: a crit engine's one route, keyed by its model, as the folder of the card's source that is
+    its package, that folder's route digest as exported (source_digest, which crit pull checks) and the sealed run
+    that measured it. A fast and an exact version of a model are two engines, never two routes of one."""
     routes = lock["routes"]
-    name_pattern = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
     if card.get("origin") != "crit":
         return ["card.lock.json routes are a crit engine's: an external engine has none"]
-    if not isinstance(routes, dict) or not routes:
-        return ["card.lock.json routes is {<model> or <model>:<name>: {path, source_digest, provenance}}"]
+    if not isinstance(routes, dict) or len(routes) != 1:
+        return ["card.lock.json routes is {<model>: {path, source_digest, provenance}}, a crit engine's one route: "
+                "another version of the engine is an engine of its own"]
     problems = []
-    for key, route in routes.items():
-        name = f"card.lock.json routes[{key}]"
-        model, colon, route_name = str(key).partition(":")
-        if colon and not name_pattern.fullmatch(route_name):
-            problems.append(f"{name}: a route's name (after the colon) is lowercase letters, digits, . _ -")
+    for model, route in routes.items():
+        name = f"card.lock.json routes[{model}]"
         if model not in (lock.get("checkpoints") or {}):
             problems.append(f"{name}: card.lock.json checkpoints lists no files of {model}")
         if not isinstance(route, dict) or set(route) != {"path", "source_digest", "provenance"}:

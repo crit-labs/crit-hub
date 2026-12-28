@@ -64,8 +64,8 @@ crit serve --engine OWNER/NAME
 
 An external engine has its own build steps in its README. crit-hub has not reviewed its source, so read it first.
 
-**Several models behind one address.** Engines you pulled can answer from one server, each under its own model name,
-or become routes of one engine of yours:
+**Several models behind one address.** A crit engine here runs one model. Engines you pulled can answer from one
+server, each under its own model name, or become routes of one engine of yours (`crit engine add --from`):
 [One engine, many models](https://github.com/crit-labs/crit#one-engine-many-models) shows both.
 
 Each engine's README opens with its six stats for every GPU and model it was measured on, then what it requires, the

@@ -8,8 +8,8 @@ and what every key of the card is. To add an engine, follow [CONTRIBUTING.md](..
 Each engine lives once, in `engines/<owner>/<name>/`: `<owner>` is the contributor's GitHub
 account or organization and `<name>` describes the engine's design. These folders are the single
 source of truth: anything that lists engines by GPU, model or checkpoint, such as the website, is
-generated from them. An engine tailored to one GPU and one model and an engine that runs many sit
-side by side.
+generated from them. A crit engine runs one model: one checkpoint, one route. Another version of it (fast, exact)
+or a port with its own tuning is another engine. An external engine may run several.
 
 ```text
 engines/<owner>/<name>/
@@ -174,12 +174,10 @@ people read. [`_template/card.yaml`](_template/card.yaml) documents every key; i
   needed) instead of running the build.
 - **`checkpoints`**: the Hugging Face `repository` and `revision` of every model the engine measures
   or supports, keyed by model id; card.lock.json lists every file of each measured one with its size
-  and SHA-256. A crit engine's card.lock.json may also publish a route per checkpoint under `routes`
-  (written by the exporter): the folder of the source that is its package (`path`, `engine` for an
+  and SHA-256. A crit engine has exactly one, and its card.lock.json may publish its route under `routes`
+  (written by the exporter), keyed by the model: the folder of the source that is its package (`path`, `engine` for an
   export), that folder's crit route digest as exported (`source_digest`, which `crit pull` checks) and
-  the sealed run's `provenance`, keyed by the model, or by `<model>:<name>` for one of several routes
-  of a checkpoint (fast, exact, long; the exporter's `--route NAME`). `crit pull --checkpoint MODEL
-  [--route NAME]` installs each route into one engine on the user's machine. The website reads the checkpoint's base model, lab and quantization from Hugging Face,
+  the sealed run's `provenance`. `crit engine add --from` combines pulled engines into one on the user's machine. The website reads the checkpoint's base model, lab and quantization from Hugging Face,
   so a checkpoint whose model card names its `base_model` lands under the right model by itself.
 - **`supports`** (optional): further pairs it runs that nobody has measured yet.
 - **`derived_from`** (optional, written by the exporter): the crit-hub engine the run started from
