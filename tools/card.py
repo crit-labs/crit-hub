@@ -786,6 +786,19 @@ def measurement_tables(data):
     return tables
 
 
+def failed_gates(data):
+    """A crit Eval result's failed gates, as (every one, those that keep a result off crit-hub). A speed gate compares
+    an engine's speed with its own at a lower context (lower_context) or with its baseline's (generality) and says
+    nothing about its output, so its verdict stays in the result file and refuses nothing. A lower_context that failed
+    for another reason than a slower case (the engine did not open there, a case was not measured, its close kept
+    device memory) is no speed verdict."""
+    failed = [str(g.get("name")) for g in _dig(data, ("status", "gates")) or [] if isinstance(g, dict) and g.get("state") == "fail"]
+    lower = _dig(data, ("context", "lower")) or {}
+    speed = {"generality"} | ({"lower_context"} if lower.get("slower") and not lower.get("error") and not lower.get("unmeasured")
+                              and _dig(lower, ("close", "returned")) is not False else set())
+    return failed, [name for name in failed if name not in speed]
+
+
 GENERALITY = {"pass": "passed", "fail": "failed"}
 
 

@@ -558,9 +558,9 @@ def check_crit_eval(name, result, loaded):
                             f"{', '.join(cardlib.quality_modes())} (schemas/quality-modes.yaml)")
         elif judged != cardlib.quality_mode(result):
             problems.append(f"{name}: {file} was judged in quality mode {judged}; the card's quality_mode must be {judged}")
-        failed = [g.get("name") for g in (data.get("status") or {}).get("gates", []) if isinstance(g, dict) and g.get("state") == "fail"]
+        _, failed = cardlib.failed_gates(data)
         if failed:
-            problems.append(f"{name}: {file} failed gate(s) {', '.join(map(str, failed))}")
+            problems.append(f"{name}: {file} failed gate(s) {', '.join(failed)}")
         if gpu not in re.sub(r"[^a-z0-9]", "", str((data.get("device") or {}).get("device", "")).lower()):
             problems.append(f"{name}: {file} ran on {(data.get('device') or {}).get('device')}, not {result['gpu']}")
     stats, more = result["stats"], result.get("more") or {}
@@ -683,7 +683,7 @@ def check_closed(name, loaded):
     budget, one engine load for the run, no drafter beyond the checkpoint's own draft layers) qualifies when every check
     passed; one judged in preserve at preserve's budget too, whatever its protocol. A file from before those checks,
     whose protocol's budget for the mode for speed crit-hub cannot check, qualifies in preserve at preserve's budget
-    only. What the files cannot show, one configuration for every case and prompt length, the card declares."""
+    only. No gate of a closed result failed, the speed gates (cardlib.failed_gates) included. What the files cannot show, one configuration for every case and prompt length, the card declares."""
     problems = []
     for file, data in loaded:
         mode = cardlib.evidence_mode(data)
@@ -695,6 +695,10 @@ def check_closed(name, loaded):
         elif not closed and mode is not None and mode != "preserve":   # None: check_crit_eval reports it
             problems.append(f"{name}: {file} records no closed-track checks (track.closed), so it shows no {mode} budget "
                             "the closed track can check: measure it with a crit Eval that records them")
+        gates, _ = cardlib.failed_gates(data)
+        if gates:
+            problems.append(f"{name}: {file} failed gate(s) {', '.join(gates)}: a closed result passed every gate it "
+                            "measured, so this one is open")
         if closed and closed.get("qualifies") is not True:
             failed = [f"{check} {row.get('state')}" for check, row in (closed.get("checks") or {}).items()
                       if isinstance(row, dict) and row.get("state") != "pass"]

@@ -99,8 +99,8 @@ contributed the engine.
   as `crit-eval-v7`) lists the result file
   `crit eval run` wrote, unchanged, as `evidence/crit-eval.json` with its SHA-256 (`crit-eval-2.json`
   and on for further runs or GPU/model pairs), and gives `measured_on`, the day it ran.
-  `tools/check_engines.py` reads it and requires the protocol, the GPU, a complete speed run with no
-  failed gate, and every stat and figure the card states: decode, prefill, first token and held-out
+  `tools/check_engines.py` reads it and requires the protocol, the GPU, a complete speed run, no failed
+  gate but the two speed gates, and every stat and figure the card states: decode, prefill, first token and held-out
   decode from the speed scores, context from the measured context, perplexity and KL divergence from
   the worst served path of the quality section, the quality budget share, long-context decode and
   each throughput level from its concurrency part.
@@ -108,6 +108,15 @@ contributed the engine.
   the ids up to v7 (`crit-eval-v7` and `crit-eval-v7.1`), and from `crit-eval-v0.1.0`, whose ids follow
   crit-eval's version, one minor before 1.0 (`crit-eval-v0.2.0` and `crit-eval-v0.2.1`) and one major
   after.
+- crit Eval's two **speed gates** do not decide whether a result is accepted: `lower_context` (is a
+  speed case slower on an engine opened at a lower context than at the full one) and `generality` (does
+  it decode held-out prompts slower than its baseline engine). They say how even an engine's speed is,
+  not whether its output is right, so a listed engine may have failed one. The verdict and its figures
+  are in the result file, under `status.gates`. Every other failed gate refuses the result: coverage,
+  quality, sampling, repeatable output, capacity, retrieval, concurrency and the rest, and so does a
+  `lower_context` that failed because the engine did not open there, left a case unmeasured or kept
+  device memory at its close. A gate that was not measured refuses nothing. A `closed` result failed no
+  gate at all.
 - A crit Eval result was judged in a **quality mode**: how much output drift from the checkpoint
   the user selected the engine may trade for speed, never how that checkpoint is quantized or
   stored. Both modes measure perplexity and KL divergence against the same reference, the

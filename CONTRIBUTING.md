@@ -61,7 +61,9 @@ crit eval run --url http://127.0.0.1:8000/v1 --model <model folder> --data <prep
   texts, as `crit serve` does; another server's result carries no perplexity or KL divergence, and its card says
   `null`.
 
-Then copy `result.json` to `evidence/crit-eval.json`.
+Then copy `result.json` to `evidence/crit-eval.json`, unchanged. A failed gate refuses it, except the two that judge only
+speed, `lower_context` and `generality`: their verdicts stay in the file, and the result goes on the open track
+([speed gates](engines/README.md#provenance)).
 
 ## Closed and open tracks
 
@@ -74,7 +76,7 @@ and SPEC's base and peak do. The website shows the closed track by default.
   layers (its MTP head) as the only drafter where it has them, no drafter trained or picked elsewhere. A
   crit Eval result file that records `track.closed` checks what it can of this (`track.closed`: the quality
   mode at its budget, one engine load, a draft step no bigger than the checkpoint's own draft layers), and
-  `tools/check_engines.py` refuses a closed result whose files do not qualify; a file without those
+  `tools/check_engines.py` refuses a closed result whose files do not qualify or record any failed gate; a file without those
   checks qualifies in `preserve` at preserve's budget only. The rest is your declaration.
 - **open**: anything else the protocol allows: a budget of its own, other drafters, settings per case.
 
