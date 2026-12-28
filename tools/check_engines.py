@@ -926,6 +926,9 @@ def main(hub):
             print(f"FAIL {name}\n  " + "\n  ".join(problems))
         else:
             print(f"ok   {name}")
+            for general in map(cardlib.generality, cardlib.eval_files(folder, cardlib.load(folder)).values()):
+                if general and general.startswith("not measured"):
+                    print(f"  generality {general}")
     if failed:
         raise SystemExit(f"{failed} of {len(folders)} engine folders need changes")
     print(f"{len(folders)} engine folders match their cards")

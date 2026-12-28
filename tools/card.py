@@ -751,6 +751,9 @@ def measurement_tables(data):
     draft, floor = _dig(headroom, ("projection", "draft_ms")), _dig(headroom, ("projection", "draft_floor_ms"))
     if speculative and _num(draft) and _num(floor):
         rows.append(("Draft step", f"{draft:.2f} ms, against {floor:.2f} ms of reads"))
+    general = generality(data)
+    if general:
+        rows.append(("Held-out prompts against the baseline engine (generality)", general))
     row("Context", served_context(data), fmt=lambda v: f"{v:,} tokens")
     row("VRAM free at the full context", data, "context", "device_memory", "free_bytes", fmt=lambda v: f"{v / 1e9:.2f} GB")
     start = g("start") or {}
@@ -781,6 +784,19 @@ def measurement_tables(data):
             + [cell(p.get("ttft_ms"), _ms), cell(p.get("prefill_tps"), _tps)]
             + ([cell(p.get("tokens_per_round"), lambda v: f"{v:.1f}")] if speculative and every else []) for p in points]))
     return tables
+
+
+GENERALITY = {"pass": "passed", "fail": "failed"}
+
+
+def generality(data):
+    """What a result says of crit Eval's generality gate: its verdict, or that it was not measured and why, never blank
+    for an unmeasured one. None for a result from before the gate measured both engines by turns (no `generality`)."""
+    if not isinstance(data.get("generality"), dict):
+        return None
+    gate = next((g for g in _dig(data, ("status", "gates")) or [] if g.get("name") == "generality"), {})
+    said = " ".join(str(gate.get("detail") or data["generality"].get("reason") or "no reason given").split())
+    return f"{GENERALITY.get(gate.get('state'), 'not measured')}: {said}".replace("|", "/")
 
 
 def _dig(value, keys):
