@@ -1,0 +1,119 @@
+# yaml-language-server: $schema=../../../schemas/card.schema.json
+title: one-loop-drafts-nvfp4
+summary: Nemotron-Labs Dory 2.0 4B, speed, NVFP4 weights re-encoded at load, self-drafting at one loop, 200K
+origin: crit
+contributor:
+  name: crit-labs
+  repository: https://github.com/crit-labs/crit
+license: Apache-2.0
+features:
+- openai-api
+- speculative
+source:
+  repository: https://github.com/crit-labs/crit-engines
+  revision: 73857b1ccda0fe715531117eb2acae351abaefed
+  path: one-loop-drafts-nvfp4
+requirements:
+  platforms:
+  - wsl2
+  gpu_arch:
+  - sm_120a
+  gpu_memory_gb: 32
+  cuda: '13.1'
+  runtime: crit Core plugin package, crit 0.36.0, torch 2.14.1+cu130, Triton 3.8.0
+checkpoints:
+  nemotron-labs-dory2.0-4b@BF16:
+    repository: nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16
+    revision: d6a003a0790b0bf3b9b03a3b3f9e452b4b50d5be
+built:
+  hours: 4.396
+  agent_tokens: 62431756
+  api_usd: 52.3364
+  agent: Claude Code
+  candidates: 6
+results:
+- gpu: rtx5090
+  model: nemotron-labs-dory2.0-4b@BF16
+  track: open
+  measured_with: crit-eval-v0.10.5
+  measured_on: '2026-12-27'
+  quality_mode: speed
+  exactness:
+    decode: repeatable
+    prompt: repeatable
+  hardware: Ubuntu 24.04.4 LTS (WSL); AMD Ryzen 5 9600 6-Core Processor (6/12 cores); 79 GiB RAM; NVIDIA GeForce RTX 5090 32 GiB, PCIe 4.0 x16 (GPU supports 5.0)
+  stats:
+    decode_tok_s: 211.9
+    prefill_tok_s: 17435
+    ttft_ms: 107
+    ppl:
+      vs_reference: 1.072
+    kld_mean: 0.092
+    context_tokens: 200000
+  more:
+    long_context_decode_tok_s: 138.3
+    heldout_decode_tok_s: 172.7
+    quality_budget_pct: 23.0
+  throughput:
+  - concurrency: 1
+    tok_s: 182.2
+  - concurrency: 2
+    tok_s: 302.5
+  - concurrency: 4
+    tok_s: 370.6
+  evidence:
+  - file: evidence/crit-eval.json
+    sha256: 1d649318c27788f5fa00f936f218eb64e4c54f3bf47740523264ce3869a50183
+readme:
+  intro: |
+    - A crit plugin package for Nemotron-Labs Dory 2.0 4B, a looped hybrid: an input block, a span of sublayers run four times over the same weights, and an output block, together 124 applications a token (56 delta-rule recurrences, 15 attentions without positions, 53 MLPs); every plugin is a copy of crit's library (the finished model plugin `dory2-model` over the models core `model-template`)
+    - Runs NVIDIA's BF16 checkpoint on one 32 GB GPU with its matrices re-encoded to NVFP4 as it loads, judged in crit Eval's `speed` quality mode with exactness relaxed
+    - The model drafts for itself: one loop instead of four, over the full model's states, two tokens a round (2.7 tokens a round sampled)
+    - Runs the 4 loops the checkpoint's config.json states; the model card recommends 2, which this engine does not run
+    - 200,000 tokens of context, FP8 KV rows; open track (the checkpoint has no draft layers of its own)
+  design: |
+    | Slot | Plugin and settings |
+    | --- | --- |
+    | Model | `dory2-model` over `model-template`: self-drafting at one loop (`mtp: true`, `width: 2`), 2,048-token prompt chunks captured as CUDA graphs; what the loop conditioning adds to a matrix is folded into each pass's own copy of it |
+    | Projections | `quantized-projections`: every matrix in NVFP4 (`trunk: nvfp4`, `head: nvfp4`), prompt rows W4A4 under a scale a row (`prompt: nvfp4`) |
+    | Recurrence | `householder-recurrence`: three delta-rule updates a token |
+    | KV cache and attention | `attention-state`: FP8 row pages (31,680 bytes a token); `partitioned-attention` |
+    | Norms and embeddings | `fused-norms`: the gate, the bias and the squared relu run in the norm's launch; `lookup-table-rows` |
+    | Drafting and sampling | `greedy-head-drafter`; `token-constraints` in Core's native sampler |
+  measured: |
+    - crit Eval (crit-eval-v0.10.5) of sealed candidate-0006 of run-20261227T174329Z-bda050d2, certified, at 200,000 tokens of context
+    - Decode is sampled at the model's generation_config (temperature 1.0, top_p 0.95): a drafted round takes 12 to 13 ms and yields 2.7 tokens; a plain pass has a 5.06 ms bandwidth floor
+    - By case: tool calls 244, long agent prompts 231, math 221, code 209, chat 189 and long summaries 185 tok/s
+    - Long context: 183 tok/s at 32,768 tokens and 105 tok/s at 200,000; first token after 2.3 s and 50 s there
+    - A follow-up turn's first token after 63 ms from the prompt cache
+    - Against the run's first candidate, measured in an ablation (FP8 matrices, no drafting): decode +75% (121 to 212 tok/s), prefill +53% (11,400 to 17,435 tok/s)
+    - Measured and left out: an FP8 copy of the matrices for prompts (7 GB more memory, 13% less prefill), one or three drafts a round (230 and 229 tok/s against 235 on eight chat prompts), swept kernel knobs (under 1%)
+  checks: |
+    - **Gates:** the certified Eval passed coverage, repeatable, request history, prompt cache, quality (23% of the drift budget), sampling, capacity at 200,000 tokens, retrieval, lower context, concurrency and host quiet; generality is unmeasured (no baseline measured the held-out prompts)
+    - **Reference:** the model plugin agrees with a PyTorch port of vLLM's implementation over 8,192 tokens and on tiny random checkpoints in two layouts
+    - **Installed:** the engine as `crit pull` installs it from this card, served by `crit serve --engine` on NVIDIA's unchanged files, passed a certified crit Eval on 2026-12-28 with the same quality: 223.7 tok/s decode, 19,891 tok/s prefill, 97 ms first token (lower context and generality unmeasured there)
+    - **Checkpoint:** the run's config.json held one entry more than NVIDIA's (`auto_map`, which lets crit Eval load the reference port); the weights and tokenizer are NVIDIA's files
+    - **Functional:** `crit run serve --check` passed the plugin tests, the serving checks and crit smoke
+    - **Speculative match:** drafted greedy replies equal plain greedy decoding token for token in the Eval's two cases
+    - **Concurrency:** 1, 2 and 4 clients, every compared reply equal to the serial one
+    - **Switching:** a served candidate switch, this engine to another candidate and back, returned the same greedy reply
+  limits: |
+    - A prompt that fills 200,000 tokens gets its first token after about 50 s
+    - Quality mode speed: NVFP4 weights and W4A4 prompt rows change the model's arithmetic; perplexity over prompt positions is up to 10% above the reference's (reported, not judged)
+    - Held-out decode is 173 tok/s, slowest in Korean (121) and Russian (135)
+    - No other engine was measured beside it
+    - Text only, as the model is
+    - Needs crit 0.36.0: the Dory 2.0 model plugin's kernels are new after crit 0.35.0; tested only on WSL2 Ubuntu 24.04 with torch 2.14.1+cu130, Triton 3.8.0 and the CUDA 13.1 toolkit, on one RTX 5090
+  build_and_chat: |
+    ```sh
+    git clone https://github.com/crit-labs/crit-engines && git -C crit-engines checkout 73857b1ccda0fe715531117eb2acae351abaefed
+    crit pull crit-labs/one-loop-drafts-nvfp4
+    crit serve --engine crit-labs/one-loop-drafts-nvfp4
+    ```
+
+    - `engine/` is a plugin package: crit's plugin loader assembles it from `engine/configuration.json`, and crit's kernels compile at load
+    - Needs a Python environment with crit 0.36.0, torch 2.14.1+cu130 and Triton 3.8.0
+    - Check the checkpoint from a crit-hub checkout: `python -B tools/verify_model.py engines/crit-labs/one-loop-drafts-nvfp4 /path/to/checkpoint`
+    - Chat at `http://127.0.0.1:8000/v1` (OpenAI-compatible)
+  credits: |
+    Credits and licenses are in [THIRD_PARTY.md](https://github.com/crit-labs/crit-engines/blob/73857b1ccda0fe715531117eb2acae351abaefed/one-loop-drafts-nvfp4/THIRD_PARTY.md) and [LICENSES.txt](https://github.com/crit-labs/crit-engines/blob/73857b1ccda0fe715531117eb2acae351abaefed/one-loop-drafts-nvfp4/LICENSES.txt), next to the source. The checkpoint is under the OpenMDW-1.1 license.
