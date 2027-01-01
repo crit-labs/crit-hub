@@ -1,0 +1,136 @@
+# yaml-language-server: $schema=../../../schemas/card.schema.json
+title: dflash2-fp8-prompt-attention
+summary: Qwen3.8-27B NVFP4, speed, FP8 prompt attention, DFlash 2 companion drafter at width 7, 4 lanes, 200K
+origin: crit
+contributor:
+  name: crit-labs
+  repository: https://github.com/crit-labs/crit
+license: Apache-2.0
+features:
+- openai-api
+- tool-calls
+- speculative
+source:
+  repository: https://github.com/crit-labs/crit-engines
+  revision: d7e2b13f041e0fa6eea21ec4d627b8da5114ebfb
+  path: dflash2-fp8-prompt-attention
+requirements:
+  platforms:
+  - wsl2
+  gpu_arch:
+  - sm_120a
+  gpu_memory_gb: 32
+  cuda: '13.1'
+  runtime: crit Core plugin package, crit 0.37.0, torch 2.14.1+cu130, Triton 3.8.0
+downloads:
+- kind: drafter
+  repository: incoai/Qwen3.8-27B-DFlash2
+  revision: d66211060e653c1629d7570274dc1460eff0a71f
+  size_gb: 3.8
+  note: The DFlash 2 companion drafter for Qwen3.8-27B, the engine's draft head
+checkpoints:
+  qwen3.8-27b@NVFP4:
+    repository: unsloth/Qwen3.8-27B-NVFP4
+    revision: f0b7c9e722f5565102fff8481c99e4d86ae099c7
+derived_from:
+  engine: crit-labs/mtp5-nvfp4-drafts
+  source:
+    repository: https://github.com/crit-labs/crit-engines
+    revision: dc41ff0d8f6f2dcbcf54fc87ede71232cc42046e
+    path: mtp5-nvfp4-drafts
+built:
+  hours: 6.531
+  agent_tokens: 75339344
+  api_usd: 58.3207
+  agent: Claude Code
+  candidates: 14
+results:
+- gpu: rtx5090
+  model: qwen3.8-27b@NVFP4
+  track: closed
+  measured_with: crit-eval-v0.10.6
+  measured_on: '2026-12-29'
+  quality_mode: speed
+  exactness:
+    decode: repeatable
+    prompt: repeatable
+  hardware: Ubuntu 24.04.4 LTS (WSL); AMD Ryzen 5 9600 6-Core Processor (6/12 cores); 79 GiB RAM; NVIDIA GeForce RTX 5090 32 GiB, PCIe 4.0 x16 (GPU supports 5.0)
+  stats:
+    decode_tok_s: 275.0
+    prefill_tok_s: 9648
+    ttft_ms: 133
+    ppl:
+      vs_reference: 1.028
+    kld_mean: 0.2
+    context_tokens: 200000
+  more:
+    long_context_decode_tok_s: 132.8
+    heldout_decode_tok_s: 139.9
+    quality_budget_pct: 92.7
+  throughput:
+  - concurrency: 1
+    tok_s: 219.8
+  - concurrency: 2
+    tok_s: 329.1
+  - concurrency: 4
+    tok_s: 363.8
+  evidence:
+  - file: evidence/crit-eval.json
+    sha256: 28bcefcd64383dc1bb01ae759c39c89cd07f2f7197f90f0f9040b3844d20f05b
+readme:
+  intro: |
+    - A crit plugin package for Qwen3.8-27B, a hybrid of 48 gated delta-rule and 16 gated attention layers; every plugin is a copy of crit's library (model plugin `qwen3-5-model` over the models core `model-template`)
+    - Runs unsloth's NVFP4 checkpoint on one 32 GB GPU, judged in crit Eval's `speed` quality mode with exactness relaxed
+    - Drafts blocks of 7 tokens with the DFlash 2 drafter `incoai/Qwen3.8-27B-DFlash2`, a companion trained outside the checkpoint (4.6 tokens a round sampled)
+    - The matrices the checkpoint stores in FP8 (the last eight MLPs, the linear attention outputs and the output head) are held in NVFP4
+    - Reads long prompts through FP8 attention: a prompt that fills 200,000 tokens reaches its first token in 51.2 s
+    - 200,000 tokens of context, FP8 KV pages, up to 4 requests at once; open track
+  design: |
+    | Slot | Plugin and settings |
+    | --- | --- |
+    | Model | `qwen3-5-model` over `model-template`: the companion drafter as the draft head (`draft_folder`, the drafter download crit pull fetches) read through the target's output head (`draft_head: shared`), a fixed width of 7 (`width: 7`), 1,024-token prompt chunks (`prefill_chunk: 1024`), 4 lanes (`concurrency: 4`) |
+    | Projections | `quantized-projections`: the stored NVFP4 matrices, the FP8 ones re-encoded to NVFP4 (`fp8_nvfp4: gate_up,down,linear_out,head`), NVFP4 prompt rows (`prompt: nvfp4`) |
+    | KV cache and attention | `attention-state`: FP8 pages, 2,048 spare tokens (`kv_margin: 2048`); `softmax-attention`: prompt rows through the FP8 attention kernel (`prompt_precision: fp8-fp8`) |
+    | Recurrence | `sequential-recurrence` for the gated delta-rule layers |
+    | Norms, embeddings and placement | `fused-norms`; `memory-table-rows`: the embedding table in host memory (`host: true`); `device-placement`: tables off the device (`off_device: tables.`) |
+    | Drafting and sampling | `greedy-head-drafter` and `chain-verifier`; `token-constraints` in Core's native sampler |
+    | Kernel tuning | `engine/tuning/`: tables for fp8-block-rows and int-block-experts on the RTX 5090 (`kernel_tuning: tuning`) |
+  measured: |
+    - crit Eval (crit-eval-v0.10.6, `--certify`) of sealed candidate-0016 of run-20261228T023431Z-6657bb1f, at 200,000 tokens of context, open track; measured in the crit run, not on an engine installed by `crit pull`
+    - Decode is sampled at the model's generation_config (temperature 1.0, top_p 0.95, top_k 20): 275.0 tok/s at 4.7 tokens a round, 86% of its 319 tok/s ceiling; a model pass takes 16.7 ms against a 13.1 ms floor
+    - Prefill 9,648 tok/s and a 133 ms geometric-mean first token
+    - Long context: 158.3 tok/s at 32K, 111.3 tok/s at 200K; a prompt that fills 200,000 tokens reaches its first token in 51.2 s, a 32,768-token one in 3.5 s
+    - Several clients: 219.8 tok/s with 1, 329.1 with 2, 363.8 with 4
+    - Against candidate-0014 of the same run, whose prompt rows read the cache in 16-bit: first token at 200K 91.3 to 51.2 s (-44%), prefill +5.0%, decode within the noise
+  checks: |
+    - **Eval gates passed:** all 12: coverage, repeatable, request history, prompt cache, quality, sampling, capacity at 200,000 tokens, retrieval at 4K, 32K and 200K, lower context, concurrency, host quiet and generality
+    - **Quality margin:** 92.7% of the drift budget on the worst path (the prompt rows of a 4,096-token text), 61% to 123% over resamples of its positions; mean KL divergence 0.199 (limit 0.4), p99 3.71 (limit 4.0)
+    - **Gate verdicts:** [crit-eval.json](evidence/crit-eval.json) holds the verdict and figures of every gate, under `status.gates`
+    - **Generality:** held-out decode +0.5% against candidate-0014 of the same run over 12 paired rounds (lowest: Rust, -5.1%)
+    - **Functional:** `crit run serve --check` passed the serving checks, crit smoke, a prompt that fills the context, step memory and memory returned at close
+    - **Speculative match:** drafted greedy replies equal plain greedy decoding token for token on the 2 cases compared
+    - **Concurrency:** 1, 2 and 4 clients, all 14 batched replies equal to the serial ones
+  limits: |
+    - Little quality margin: FP8 prompt attention on top of the re-encoded matrices and NVFP4 prompt rows uses 92.7% of the speed mode's drift budget on the worst path
+    - On crit 0.36.0 it loads and answers, but its attention kernel does not serve this model's 256-wide heads in FP8 and falls back to 16-bit: a 199,000-token prompt took 82 to 83 s there
+    - Held-out prompts decode slower than the suite: 139.9 tok/s
+    - A prompt that fills 200,000 tokens waits 51.2 s for its first token, against a 15 s floor
+    - Four clients reach 363.8 tok/s, 37% of their ceiling
+    - 1.84 GB of device memory stayed free at 200,000 tokens
+    - Serves the text path only; it takes no images
+    - Measured on crit's main before the 0.37.0 release; the release has every toolkit commit the engine was built on, and no Eval was run on the release itself
+    - Runs on crit 0.37.0; tested only on WSL2 Ubuntu 24.04 with torch 2.14.1+cu130, Triton 3.8.0 and the CUDA 13.1 toolkit, on one RTX 5090
+  build_and_chat: |
+    ```sh
+    git clone https://github.com/crit-labs/crit-engines && git -C crit-engines checkout d7e2b13f041e0fa6eea21ec4d627b8da5114ebfb
+    crit pull crit-labs/dflash2-fp8-prompt-attention
+    crit serve --engine crit-labs/dflash2-fp8-prompt-attention
+    ```
+
+    - `engine/` is a plugin package: crit's plugin loader assembles it from `engine/configuration.json`, and crit's kernels compile at load
+    - crit pull fetches the checkpoint and the companion drafter, each at its pinned revision; the engine drafts from the drafter download
+    - Needs a Python environment with crit 0.37.0, torch 2.14.1+cu130 and Triton 3.8.0
+    - Check the checkpoint from a crit-hub checkout: `python -B tools/verify_model.py engines/crit-labs/dflash2-fp8-prompt-attention /path/to/checkpoint`
+    - Chat at `http://127.0.0.1:8000/v1` (OpenAI-compatible); thinking is off by default (`enable_thinking: false`)
+  credits: |
+    Credits and licenses are in [THIRD_PARTY.md](https://github.com/crit-labs/crit-engines/blob/d7e2b13f041e0fa6eea21ec4d627b8da5114ebfb/dflash2-fp8-prompt-attention/THIRD_PARTY.md) and [LICENSES.txt](https://github.com/crit-labs/crit-engines/blob/d7e2b13f041e0fa6eea21ec4d627b8da5114ebfb/dflash2-fp8-prompt-attention/LICENSES.txt), next to the source. The checkpoint and the drafter are under the Apache-2.0 license.
