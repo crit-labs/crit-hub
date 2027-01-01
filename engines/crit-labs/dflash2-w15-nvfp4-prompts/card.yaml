@@ -1,0 +1,115 @@
+# yaml-language-server: $schema=../../../schemas/card.schema.json
+title: dflash2-w15-nvfp4-prompts
+summary: Muse Glimmer 1.5 30B NVFP4, speed, NVFP4 prompt rows, INT8 KV, DFlash 2 companion drafter at width 15, 200K
+origin: crit
+contributor:
+  name: crit-labs
+  repository: https://github.com/crit-labs/crit
+license: Apache-2.0
+features:
+- openai-api
+- tool-calls
+- speculative
+source:
+  repository: https://github.com/crit-labs/crit-engines
+  revision: d7e2b13f041e0fa6eea21ec4d627b8da5114ebfb
+  path: dflash2-w15-nvfp4-prompts
+requirements:
+  platforms:
+  - wsl2
+  gpu_arch:
+  - sm_120a
+  gpu_memory_gb: 32
+  cuda: '13.1'
+  runtime: crit Core plugin package, crit 0.37.0, torch 2.14.1+cu130, Triton 3.8.0
+downloads:
+- kind: drafter
+  repository: meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant
+  revision: 29586efd3008f8df8f0c6fd573ec283e3cd85e43
+  size_gb: 1.9
+  note: Meta's DFlash 2 companion drafter for this checkpoint, the engine's draft head
+checkpoints:
+  muse-glimmer-1.5-30b@NVFP4:
+    repository: meta-models/Muse-Glimmer-1.5-30B-NVFP4
+    revision: 10be8b0abc62ea899ac715f7d9ad29517b203604
+results:
+- gpu: rtx5090
+  model: muse-glimmer-1.5-30b@NVFP4
+  track: open
+  measured_with: crit-eval-v0.10.7
+  measured_on: '2026-12-31'
+  quality_mode: speed
+  exactness:
+    decode: repeatable
+    prompt: repeatable
+  hardware: Ubuntu 24.04.4 LTS (WSL); AMD Ryzen 5 9600 6-Core Processor (6/12 cores); 79 GiB RAM; NVIDIA GeForce RTX 5090 32 GiB, PCIe 4.0 x16 (GPU supports 5.0)
+  stats:
+    decode_tok_s: 325.5
+    prefill_tok_s: 10803
+    ttft_ms: 168
+    ppl:
+      vs_reference: 1.007
+    kld_mean: 0.23
+    context_tokens: 200000
+  more:
+    long_context_decode_tok_s: 165.6
+    heldout_decode_tok_s: 394.6
+    quality_budget_pct: 75.0
+  throughput:
+  - concurrency: 1
+    tok_s: 320.3
+  - concurrency: 2
+    tok_s: 431.7
+  - concurrency: 4
+    tok_s: 537.4
+  evidence:
+  - file: evidence/crit-eval.json
+    sha256: ba460801e22ae8681704404bf84926c584266c8472016fe6bb1a5a98d9701499
+readme:
+  intro: |
+    - A crit plugin package for Muse Glimmer 1.5 30B, a dense decoder with sliding-window and global attention layers and gated attention; every plugin is a copy of crit's library (model plugin `muse-glimmer-model` over the models core `model-template`)
+    - Runs Meta's NVFP4 checkpoint as stored on one 32 GB GPU, judged in crit Eval's `speed` quality mode with exactness relaxed
+    - Drafts with Meta's DFlash 2 companion drafter `meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant`, 15 tokens in one pass (5.5 tokens a round sampled)
+    - 200,000 tokens of context, INT8 KV pages, up to 4 requests at once; open track, because the drafter is a companion and not the checkpoint's own
+  design: |
+    | Slot | Plugin and settings |
+    | --- | --- |
+    | Model | `muse-glimmer-model` over `model-template`: the companion drafter as the draft head (`draft_folder`, the drafter download crit pull fetches), a fixed width of 15 (`width: 15`), INT8 KV rows (`kv: int8`) |
+    | Projections | `quantized-projections`: the stored NVFP4 matrices, 4-bit prompt rows on every matrix (`prompt: nvfp4`) |
+    | KV cache and attention | `attention-state`: INT8 pages (6,864 bytes a token); `softmax-attention` with INT8 queries over them (`int8_qk: true`) |
+    | Norms, embeddings and placement | `fused-norms`; `memory-table-rows`; `device-placement` |
+    | Drafting and sampling | `hidden-state-drafters` (DFlash 2) and `chain-verifier`; `token-constraints` in Core's native sampler |
+    | Kernel tuning | `engine/tuning/`: tables swept on the RTX 5090 for mma-rows, int-block-experts, fused-norms and paged-kv-attention (`kernel_tuning: tuning`) |
+  measured: |
+    - crit Eval (crit-eval-v0.10.7), certified, of sealed candidate-0003 of run-20261231T152725Z-ee2d9cf4, at 200,000 tokens of context; measured in the crit run, not on an engine installed by `crit pull`
+    - Decode is sampled at the model's generation_config (temperature 1.0, top_p 0.95, top_k 64): 325.5 tok/s
+    - By case: math 763, tool-call 357, code 291, agent-long 275, chat 266, long-summary 206 tok/s; the spread follows how much of the text the drafter guesses (11.6 tokens a round in math, 3.6 in long-summary)
+    - Long context: 183.8 tok/s at 32K and 149.1 tok/s at 200K; a prompt that fills 200,000 tokens reaches its first token in 43.3 s, a 32,768-token one in 3.5 s
+    - Drafts of 15 against 7 tokens: 490 against 364 tok/s in a bench of the run's first candidate
+  checks: |
+    - **Gates:** the certified Eval passed all 12: coverage (6 of 6 speed cases), repeatable, request history, prompt cache, quality (75% of the drift budget), sampling, capacity at 200,000 tokens, retrieval at 4K, 32K and 200K, lower context, concurrency, host quiet and generality
+    - **Generality:** held-out decode -0.9% against candidate-0002 of the same run over 12 paired rounds, which ranged from -9.0% to +10.7%
+    - **Quality allowance:** the KLD p99 of the 32,768-token prompt rows was judged at 6.2 instead of 4.0, the allowance Eval gives for the checkpoint's own declared format
+    - **Concurrency:** 1, 2 and 4 clients, all 14 batched replies equal to the serial ones
+  limits: |
+    - Quality mode speed with exactness relaxed: the worst path (the prompt rows of a 32,768-token text) uses 75% of the drift budget, where a 16-bit run of the checkpoint uses 22%
+    - A prompt that fills 200,000 tokens waits 43.3 s for its first token
+    - Decode depends on the text: less predictable replies accept fewer drafts
+    - crit Eval does not parse the model's tool-call format, so tool calling was not judged and the tool-call case is measured as text
+    - Serves the text path only; it takes no images
+    - Measured on crit's main before the 0.37.0 release; the release has every toolkit commit the engine was built on, and no Eval was run on the release itself
+    - Runs on crit 0.37.0; tested only on WSL2 Ubuntu 24.04 with torch 2.14.1+cu130, Triton 3.8.0 and the CUDA 13.1 toolkit, on one RTX 5090
+  build_and_chat: |
+    ```sh
+    git clone https://github.com/crit-labs/crit-engines && git -C crit-engines checkout d7e2b13f041e0fa6eea21ec4d627b8da5114ebfb
+    crit pull crit-labs/dflash2-w15-nvfp4-prompts
+    crit serve --engine crit-labs/dflash2-w15-nvfp4-prompts
+    ```
+
+    - `engine/` is a plugin package: crit's plugin loader assembles it from `engine/configuration.json`, and crit's kernels compile at load
+    - crit pull fetches the checkpoint and the companion drafter, each at its pinned revision; the engine drafts from the drafter download
+    - Needs a Python environment with crit 0.37.0, torch 2.14.1+cu130 and Triton 3.8.0
+    - Check the checkpoint from a crit-hub checkout: `python -B tools/verify_model.py engines/crit-labs/dflash2-w15-nvfp4-prompts /path/to/checkpoint`
+    - Chat at `http://127.0.0.1:8000/v1` (OpenAI-compatible)
+  credits: |
+    Credits and licenses are in [THIRD_PARTY.md](https://github.com/crit-labs/crit-engines/blob/d7e2b13f041e0fa6eea21ec4d627b8da5114ebfb/dflash2-w15-nvfp4-prompts/THIRD_PARTY.md) and [LICENSES.txt](https://github.com/crit-labs/crit-engines/blob/d7e2b13f041e0fa6eea21ec4d627b8da5114ebfb/dflash2-w15-nvfp4-prompts/LICENSES.txt), next to the source. The checkpoint and its drafter are under the Apache-2.0 license.

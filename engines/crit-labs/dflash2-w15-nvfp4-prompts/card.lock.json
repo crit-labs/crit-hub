@@ -94,18 +94,36 @@
     }
   },
   "provenance": {
-    "run_id": "run-20261219T183904Z-9f724618",
-    "candidate_id": "candidate-0013",
-    "source_manifest_sha256": "7ac59504d3253046bc064ea9195888e4ca74a8ed13de7390ac4fdb36e55dd830",
-    "original_package_sha256": "f6b92ce0d62a8ff3b85cd0950bb4d8a7459cb79c6c16e7cee00d499f74a9a26e",
-    "configuration_sha256": "72e269796e6b95b49ec65c9dbe2ca04e56be2e1a938e6e9319b9c6f8472786ab",
+    "run_id": "run-20261231T152725Z-ee2d9cf4",
+    "candidate_id": "candidate-0003",
+    "source_manifest_sha256": "60b3771520e615a9dfe5d76723d50eb4f4f509e4d90f32a31d37bf6b821d74c9",
+    "original_package_sha256": "e638378c72f12a4b6a301bf31dddb77b93bff7850adc83ecf7a8bc1404eeaec8",
+    "configuration_sha256": "502e9c8d1c13e5dc2524d882517ba42acfcd125e875b55af9964adb83afacc84",
     "model_manifest_sha256": "4fa20c6f41f530e780103d4690f4fa0f05eb9338fa62d0d5c33ab010fd9281ce",
     "toolchain": {
-      "crit": "a4a44a03605e848ec02f0c9d739b55118138e996",
-      "python": "3.12.3",
+      "nvcc": "13.1.115",
       "torch": "2.14.1+cu130"
     },
     "runtime_prerequisites": []
+  },
+  "routes": {
+    "muse-glimmer-1.5-30b@NVFP4": {
+      "path": "engine",
+      "source_digest": "f83b74dd18432d2a9d4e31f85751fbda42ae7bd356f5d3acdd518ad713ee2bf6",
+      "provenance": {
+        "run_id": "run-20261231T152725Z-ee2d9cf4",
+        "candidate_id": "candidate-0003",
+        "source_manifest_sha256": "60b3771520e615a9dfe5d76723d50eb4f4f509e4d90f32a31d37bf6b821d74c9",
+        "original_package_sha256": "e638378c72f12a4b6a301bf31dddb77b93bff7850adc83ecf7a8bc1404eeaec8",
+        "configuration_sha256": "502e9c8d1c13e5dc2524d882517ba42acfcd125e875b55af9964adb83afacc84",
+        "model_manifest_sha256": "4fa20c6f41f530e780103d4690f4fa0f05eb9338fa62d0d5c33ab010fd9281ce",
+        "toolchain": {
+          "nvcc": "13.1.115",
+          "torch": "2.14.1+cu130"
+        },
+        "runtime_prerequisites": []
+      }
+    }
   },
   "downloads": [
     {
