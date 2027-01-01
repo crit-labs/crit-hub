@@ -94,16 +94,33 @@
     }
   },
   "provenance": {
-    "run_id": "run-20261217T215724Z-2a533f4c",
-    "candidate_id": "candidate-0005",
-    "source_manifest_sha256": "d0e0118a7a90520ec4522d4be227d9a8247f0211fd113c15a016fa935fb868e5",
-    "original_package_sha256": "e215da4902dcdcfae45d24de780c4469da9373e0122dc46956d50d921a484b7f",
-    "configuration_sha256": "f9b40f149637a9e53f31dcc19e83bc87f335efc0e9b77da0f3c1edc206c88f0b",
+    "run_id": "run-20261231T052914Z-2cf679c0",
+    "candidate_id": "candidate-0008",
+    "source_manifest_sha256": "0ff09d20abc4271f120a8d092581e7cdc988cff3708ac6a4e2a9fb3a208c0cf3",
+    "original_package_sha256": "580c4b5deee2dc5bc6ac830ce265bd0fbc8bb5497a8e48d6bec025c056b81730",
+    "configuration_sha256": "fc30b7cbae2f3b65d145821726aca8248f1b473a53d7bd7cb36346386597970c",
     "model_manifest_sha256": "1600787ab9b69723e58b90bcf0024fa77da6295d41dddf865504d20e59d43e47",
     "toolchain": {
-      "python": "3.12.3",
-      "crit": "7496b3e3d3b580399508dcd1a0c8a77110199b64"
+      "identity": "crit local clone"
     },
     "runtime_prerequisites": []
+  },
+  "routes": {
+    "nemochonk-nano-95b-a7b-preview@NVFP4": {
+      "path": "engine",
+      "source_digest": "810f0d33b32c9883a0410fc7cac69e468911fc7983f701f3c34b0c6cdb81770f",
+      "provenance": {
+        "run_id": "run-20261231T052914Z-2cf679c0",
+        "candidate_id": "candidate-0008",
+        "source_manifest_sha256": "0ff09d20abc4271f120a8d092581e7cdc988cff3708ac6a4e2a9fb3a208c0cf3",
+        "original_package_sha256": "580c4b5deee2dc5bc6ac830ce265bd0fbc8bb5497a8e48d6bec025c056b81730",
+        "configuration_sha256": "fc30b7cbae2f3b65d145821726aca8248f1b473a53d7bd7cb36346386597970c",
+        "model_manifest_sha256": "1600787ab9b69723e58b90bcf0024fa77da6295d41dddf865504d20e59d43e47",
+        "toolchain": {
+          "identity": "crit local clone"
+        },
+        "runtime_prerequisites": []
+      }
+    }
   }
 }
