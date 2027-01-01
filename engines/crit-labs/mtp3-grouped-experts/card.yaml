@@ -1,0 +1,117 @@
+# yaml-language-server: $schema=../../../schemas/card.schema.json
+title: mtp3-grouped-experts
+summary: Qwen4-35B-A3B NVFP4, speed, experts on the device, FP8 trunk, MTP drafts at width 3, swept kernel tables, 200K
+origin: crit
+contributor:
+  name: crit-labs
+  repository: https://github.com/crit-labs/crit
+license: Apache-2.0
+features:
+- openai-api
+- tool-calls
+- speculative
+source:
+  repository: https://github.com/crit-labs/crit-engines
+  revision: d7e2b13f041e0fa6eea21ec4d627b8da5114ebfb
+  path: mtp3-grouped-experts
+requirements:
+  platforms:
+  - wsl2
+  gpu_arch:
+  - sm_120a
+  gpu_memory_gb: 32
+  cuda: '13.1'
+  runtime: crit Core plugin package, crit 0.37.0, torch 2.14.1+cu130, Triton 3.8.0
+checkpoints:
+  qwen4-35b-a3b@NVFP4:
+    repository: RadixArk/Qwen4-35B-A3B-NVFP4
+    revision: b5e5f103d0413640b83981af5b9cb932fd0e6d53
+results:
+- gpu: rtx5090
+  model: qwen4-35b-a3b@NVFP4
+  track: closed
+  measured_with: crit-eval-v0.10.7
+  measured_on: '2026-12-31'
+  quality_mode: speed
+  exactness:
+    decode: repeatable
+    prompt: repeatable
+  hardware: Ubuntu 24.04.4 LTS (WSL); AMD Ryzen 5 9600 6-Core Processor (6/12 cores); 79 GiB RAM; NVIDIA GeForce RTX 5090 32 GiB, PCIe 4.0 x16 (GPU supports 5.0)
+  stats:
+    decode_tok_s: 568.4
+    prefill_tok_s: 24206
+    ttft_ms: 85
+    ppl:
+      vs_reference: 1.039
+    kld_mean: 0.48
+    context_tokens: 200000
+  more:
+    long_context_decode_tok_s: 533.4
+    heldout_decode_tok_s: 433.9
+    quality_budget_pct: 61.6
+  throughput:
+  - concurrency: 1
+    tok_s: 472.7
+  - concurrency: 2
+    tok_s: 675.9
+  - concurrency: 4
+    tok_s: 805.6
+  evidence:
+  - file: evidence/crit-eval.json
+    sha256: 19282e67fea679eb5a9430573d0987455a2d347bacd6c93f184986bde7b144e1
+readme:
+  intro: |
+    - A crit plugin package for Qwen4-35B-A3B, a hybrid mixture-of-experts model with gated delta-rule and gated sparse attention layers; every plugin is a copy of crit's library (model plugin `qwen4-exp-model` over the models core `model-template`)
+    - Runs RadixArk's NVFP4 checkpoint on one 32 GB GPU with every expert on the device, judged in crit Eval's `speed` quality mode with exactness relaxed
+    - Drafts 3 tokens a round with the checkpoint's own MTP layer (3.2 tokens a round sampled)
+    - 200,000 tokens of context, up to 4 requests at once; closed track
+    - Replaces `mtp-rate-captured-2k-chunks` for this model and GPU, whose Eval on crit-eval-v0.10.0 gave 439.8 tok/s sampled decode, 9,680 tok/s prefill and a 161 ms first token
+  design: |
+    | Slot | Plugin and settings |
+    | --- | --- |
+    | Model | `qwen4-exp-model` over `model-template`: the MTP layer as the device draft head (`mtp: true`), a fixed draft width of 3 (`width: 3`) |
+    | Experts | `grouped-experts` on the stored NVFP4 experts, all on the device; `expert-tensors`; `topk-router`: softmax scores before selection, renormalized |
+    | Projections | `quantized-projections`: the trunk in FP8, the head in NVFP4 |
+    | KV cache and attention | `attention-state`; `partitioned-attention` with 16 partitions (`sparse_partitions: 16`) |
+    | Recurrence and norms | `sequential-recurrence`; `fused-norms` |
+    | Embeddings and placement | `lookup-table-rows`: the n-gram table in host memory (`place: host`); `device-placement`: tables off the device (`off_device: tables.`) |
+    | Drafting and sampling | `greedy-head-drafter`; `token-constraints` in Core's native sampler |
+    | Kernel tuning | `engine/tuning/`: tables swept on the RTX 5090 for fp8-block-rows, fused-norms, recurrent-scans, paged-kv-attention and fixed-tile-gemm (`kernel_tuning: tuning`) |
+  measured: |
+    - crit Eval (crit-eval-v0.10.7), certified, of sealed candidate-0008 of run-20261231T190123Z-af71a31a, at 200,000 tokens of context; measured in the crit run, not on an engine installed by `crit pull`
+    - Decode is sampled at the model's generation_config (temperature 1.0, top_p 0.95, top_k 20): 568.4 tok/s, 93% of the limit Eval prices for this drafter
+    - By case: agent-long 671, tool-call 660, math 641, code 546, long-summary 496, chat 439 tok/s
+    - Long context: 551.9 tok/s at 32K and 515.5 tok/s at 200K; a prompt that fills 200,000 tokens reaches its first token in 10.7 s, a 32,768-token one in 1.33 s
+    - Draft widths in a short bench of the run's first candidate: 480.5 tok/s at 3, 464 at 2, 426 at 4, 412 at 5
+  checks: |
+    - **Gates:** the certified Eval passed the 11 gates it measured: coverage (6 of 6 speed cases), repeatable, request history, prompt cache, quality (61.6% of the drift budget), sampling, capacity at 200,000 tokens, retrieval at 4K, 32K and 200K, lower context, concurrency and host quiet
+    - **Generality:** not measured; the run had no earlier candidate with an Eval to compare with
+    - **Closed track:** the quality mode at its protocol budget, one engine load, and a draft step that reads no more than the checkpoint's own draft layer and head (1.17 GB)
+    - **Concurrency:** 1, 2 and 4 clients, all 21 batched replies equal to the serial ones
+    - **Switching:** a served switch to another candidate and back returned the same reply
+  limits: |
+    - Quality mode speed with exactness relaxed: the FP8 trunk and the NVFP4 head change the model's arithmetic; the worst path uses 61.6% of the drift budget
+    - Held-out prompts decode slower than the suite: 433.9 tok/s
+    - Prefill runs at 14% of its compute ceiling
+    - Holding the trunk in NVFP4 too decoded 2% faster in a short bench and used 136% of the drift budget, so it was left out
+    - The checkpoint's root tokenizer files have to be replaced by the repository's own `tokenizer-compat/` files (Build and chat)
+    - Serves the text path only; it takes no images
+    - Measured on crit's main before the 0.37.0 release; the release has every toolkit commit the engine was built on, and no Eval was run on the release itself
+    - Runs on crit 0.37.0; tested only on WSL2 Ubuntu 24.04 with torch 2.14.1+cu130, Triton 3.8.0 and the CUDA 13.1 toolkit, on one RTX 5090
+  build_and_chat: |
+    ```sh
+    git clone https://github.com/crit-labs/crit-engines && git -C crit-engines checkout d7e2b13f041e0fa6eea21ec4d627b8da5114ebfb
+    hf download RadixArk/Qwen4-35B-A3B-NVFP4 --revision b5e5f103d0413640b83981af5b9cb932fd0e6d53 --local-dir Qwen4-35B-A3B-NVFP4
+    mv Qwen4-35B-A3B-NVFP4/tokenizer_config.json Qwen4-35B-A3B-NVFP4/tokenizer_config.remote-code.json
+    cp Qwen4-35B-A3B-NVFP4/tokenizer-compat/* Qwen4-35B-A3B-NVFP4/
+    crit pull crit-labs/mtp3-grouped-experts --model Qwen4-35B-A3B-NVFP4
+    crit serve --engine crit-labs/mtp3-grouped-experts
+    ```
+
+    - `engine/` is a plugin package: crit's plugin loader assembles it from `engine/configuration.json`, and crit's kernels compile at load
+    - The engine was measured with the tokenizer files of the repository's `tokenizer-compat/` folder, which need no remote code, so `crit pull` takes the prepared folder (`--model`) and checks every file against card.lock.json
+    - Needs a Python environment with crit 0.37.0, torch 2.14.1+cu130 and Triton 3.8.0
+    - Check the checkpoint from a crit-hub checkout: `python -B tools/verify_model.py engines/crit-labs/mtp3-grouped-experts /path/to/checkpoint`
+    - Chat at `http://127.0.0.1:8000/v1` (OpenAI-compatible)
+  credits: |
+    Credits and licenses are in [THIRD_PARTY.md](https://github.com/crit-labs/crit-engines/blob/d7e2b13f041e0fa6eea21ec4d627b8da5114ebfb/mtp3-grouped-experts/THIRD_PARTY.md) and [LICENSES.txt](https://github.com/crit-labs/crit-engines/blob/d7e2b13f041e0fa6eea21ec4d627b8da5114ebfb/mtp3-grouped-experts/LICENSES.txt), next to the source. The checkpoint is under the Apache-2.0 license.

@@ -205,19 +205,41 @@
           "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
         }
       ],
-      "run_model_manifest_sha256": "1459c8e14c8686d16e62302365e2feaffeb7d0e0fd1cf602ac999f1dcf885f56"
+      "run_model_manifest_sha256": "05b94d622ec4e30e15ec007913ff43c338be86a3378076c7b0345a190c42732e"
     }
   },
   "provenance": {
-    "run_id": "run-20261208T234613Z-56a38278",
-    "candidate_id": "candidate-0012",
-    "source_manifest_sha256": "4d7b956f87f6cbaaa42fe9d2106a925f1bd748893aec07a6662649a7f4b82a69",
-    "original_package_sha256": "e6ffd7e56e110171da2a0e82a657dec08561f6ad347f96999a3bb56b83acee8b",
-    "configuration_sha256": "6dc2a9d028d90df39d7f19e558d4b02fe1adfe922bf5977f55a8a216f2e471b0",
-    "model_manifest_sha256": "1459c8e14c8686d16e62302365e2feaffeb7d0e0fd1cf602ac999f1dcf885f56",
+    "run_id": "run-20261231T190123Z-af71a31a",
+    "candidate_id": "candidate-0008",
+    "source_manifest_sha256": "9bb420ede3fcf9636c17bdedf6407ae3a5d7f7c0280101011a691f1b535949d4",
+    "original_package_sha256": "0e0d74541ec700eb07568533da51c5565eb5e6816b0b8415b2feb5d795c2a011",
+    "configuration_sha256": "ee3824165e9f8e90c5d450b630b58fd52069e2471281533cd752e5d88281dd82",
+    "model_manifest_sha256": "05b94d622ec4e30e15ec007913ff43c338be86a3378076c7b0345a190c42732e",
     "toolchain": {
-      "identity": "none: Core loader runs the plugin package; kernels build at load (nvcc 13.1)"
+      "python": "3.12",
+      "torch": "2.14.1+cu130",
+      "cuda": "13.1"
     },
     "runtime_prerequisites": []
+  },
+  "routes": {
+    "qwen4-35b-a3b@NVFP4": {
+      "path": "engine",
+      "source_digest": "1a8adfa07a3a3713f6a51209a477d328df510da8c4d47b55f8b1b7c9f9ca6d3b",
+      "provenance": {
+        "run_id": "run-20261231T190123Z-af71a31a",
+        "candidate_id": "candidate-0008",
+        "source_manifest_sha256": "9bb420ede3fcf9636c17bdedf6407ae3a5d7f7c0280101011a691f1b535949d4",
+        "original_package_sha256": "0e0d74541ec700eb07568533da51c5565eb5e6816b0b8415b2feb5d795c2a011",
+        "configuration_sha256": "ee3824165e9f8e90c5d450b630b58fd52069e2471281533cd752e5d88281dd82",
+        "model_manifest_sha256": "05b94d622ec4e30e15ec007913ff43c338be86a3378076c7b0345a190c42732e",
+        "toolchain": {
+          "python": "3.12",
+          "torch": "2.14.1+cu130",
+          "cuda": "13.1"
+        },
+        "runtime_prerequisites": []
+      }
+    }
   }
 }
