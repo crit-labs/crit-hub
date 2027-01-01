@@ -70,20 +70,43 @@
           "sha256": "bf09342d285139fd37ce10c70878af1d52cb390e9901e10248654293a80ee636"
         }
       ],
-      "run_model_manifest_sha256": "39a8ba307471a79facc94aa5e6a5f00765ca82d328577f33a8efcb119b926996"
+      "run_model_manifest_sha256": "3bbcb19e37ef7c16c79fae656cb8298885ee933e81f73e7408463500cc632df7"
     }
   },
   "provenance": {
-    "run_id": "run-20261123T103857Z-5e20e5eb",
-    "candidate_id": "candidate-0002",
-    "source_manifest_sha256": "fcb50efa01e2dd57fa86e55f56a0d9630ae808173cc4510cd49e6c17570e1f33",
-    "original_package_sha256": "55fc848f94d1b139c48b1e7706a5f0e1b68ff2608456de05a0254fb72c13643b",
-    "configuration_sha256": "d44c44d83e37edee36b547bb860d2b92aeb3c95bac053a7b77a5a060535a71d1",
-    "model_manifest_sha256": "39a8ba307471a79facc94aa5e6a5f00765ca82d328577f33a8efcb119b926996",
+    "run_id": "run-20261231T004740Z-9182493b",
+    "candidate_id": "candidate-0006",
+    "source_manifest_sha256": "bf4ed0acec559b1e87b92f37f8937cc865ee4a896be25cafeeff077c4954ee2a",
+    "original_package_sha256": "bd60f6ed2afe00d128795df1bbeb80146169138ad02b2af75c9abb14c48b6d8a",
+    "configuration_sha256": "1385cfbd130c259857025ea483d1daea7a206a9a2b7853001417731b0fa26087",
+    "model_manifest_sha256": "3bbcb19e37ef7c16c79fae656cb8298885ee933e81f73e7408463500cc632df7",
     "toolchain": {
-      "nvcc": "/usr/local/cuda (CUDA 13)",
-      "python": "/llm/sessions/2026-11-21-download-the-new-inkling-26b-moe-model/build/venv (Python 3.12.3, torch 2.14.1+cu130, triton 3.8.0; shared site-packages of /llm/engines/crit/crit-venv)"
+      "python": "3.12.3",
+      "torch": "2.14.1+cu130",
+      "nvcc": "13.1.115",
+      "crit": "62813c0c57f93f1dc5abd1c3a780f32d4ff9edaf"
     },
     "runtime_prerequisites": []
+  },
+  "routes": {
+    "inkling-2-mini@NVFP4": {
+      "path": "engine",
+      "source_digest": "2e21b3bc994d89e5143acb05380411a772ea29a53262d2e93faa15d4959bdc6f",
+      "provenance": {
+        "run_id": "run-20261231T004740Z-9182493b",
+        "candidate_id": "candidate-0006",
+        "source_manifest_sha256": "bf4ed0acec559b1e87b92f37f8937cc865ee4a896be25cafeeff077c4954ee2a",
+        "original_package_sha256": "bd60f6ed2afe00d128795df1bbeb80146169138ad02b2af75c9abb14c48b6d8a",
+        "configuration_sha256": "1385cfbd130c259857025ea483d1daea7a206a9a2b7853001417731b0fa26087",
+        "model_manifest_sha256": "3bbcb19e37ef7c16c79fae656cb8298885ee933e81f73e7408463500cc632df7",
+        "toolchain": {
+          "python": "3.12.3",
+          "torch": "2.14.1+cu130",
+          "nvcc": "13.1.115",
+          "crit": "62813c0c57f93f1dc5abd1c3a780f32d4ff9edaf"
+        },
+        "runtime_prerequisites": []
+      }
+    }
   }
 }
