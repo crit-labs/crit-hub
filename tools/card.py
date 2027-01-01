@@ -33,7 +33,7 @@ REQUIRED_SECTIONS = {"intro", "design", "measured", "checks", "limits", "build_a
 # The six headline stats, in the order every page shows them.
 STATS = ("decode_tok_s", "prefill_tok_s", "ttft_ms", "ppl", "kld_mean", "context_tokens")
 # Further figures a result may give, shown after the stats.
-MORE = ("greedy_decode_tok_s", "long_context_decode_tok_s", "heldout_decode_tok_s", "host_ram_gib", "quality_budget_pct")
+MORE = ("long_context_decode_tok_s", "heldout_decode_tok_s", "host_ram_gib", "quality_budget_pct")
 # A result's throughput with several requests at once: per concurrency, the requests' completion tokens per second
 # together (results[].throughput, concurrency ascending).
 THROUGHPUT = ("concurrency", "tok_s")
@@ -180,16 +180,17 @@ def ttft(value):
     return figure([round(v / 1000, 3) for v in value] if isinstance(value, list) else round(value / 1000, 3), " s")
 
 
-def decodes(result):
-    """A result's (sampled, greedy) decode. crit Eval measures both from v7 and only greedy through v6; a
-    self-reported decode counts as greedy, as on the website."""
-    stats, more, how = result.get("stats") or {}, result.get("more") or {}, result.get("measured_with")
-    if sampled_eval(how):
-        return stats.get("decode_tok_s"), more.get("greedy_decode_tok_s")
-    return None, stats.get("decode_tok_s")
+def decode(result):
+    """A result's decode, which crit-hub reports only sampled, never greedy: a crit Eval result's from v7 on (its
+    sampled suite), and a self-reported one that states the sampling it ran at. A crit Eval result through v6
+    measured decode greedily only, and a self-reported decode that states no sampling may be greedy: None."""
+    how = result.get("measured_with")
+    if sampled_eval(how) or (not crit_eval(how) and result.get("sampling")):
+        return (result.get("stats") or {}).get("decode_tok_s")
+    return None
 
 
-COLUMNS = ("GPU · model", "Quality mode", "Decode (sampled)", "Decode (greedy)", "Prefill", "TTFT", "Perplexity", "Mean KL divergence", "Context")
+COLUMNS = ("GPU · model", "Quality mode", "Decode (sampled)", "Prefill", "TTFT", "Perplexity", "Mean KL divergence", "Context")
 
 
 def pair(result):
@@ -204,16 +205,14 @@ def mode_label(mode):
 def stat_cells(result):
     """One result's row of the stats table: its GPU and model, the quality mode it was judged in (figures judged
     in different modes do not compare) with the exactness the engine asked of its rows where the result states it,
-    then the headline stats with both decodes."""
+    then the headline stats, decode sampled."""
     stats = result.get("stats") or {}
-    sampled, greedy = decodes(result)
     ppl, ppl_label = ppl_cell(stats.get("ppl"))
     rows = rows_text(result)
     return [
         pair(result),
         mode_label(quality_mode(result)) + (f" ({rows})" if rows else ""),
-        figure(sampled, " tok/s"),
-        figure(greedy, " tok/s"),
+        figure(decode(result), " tok/s"),
         figure(stats.get("prefill_tok_s"), " tok/s"),
         ttft(stats.get("ttft_ms")),
         ppl if ppl == "–" else f"{ppl} {'vs reference' if ppl_label.endswith('reference') else '(absolute)'}",
@@ -223,8 +222,7 @@ def stat_cells(result):
 
 
 def more_text(more):
-    """The further figures, but the greedy decode (the stats table shows it) and the quality budget used (the quality
-    mode's line does)."""
+    """The further figures, but the quality budget used (the quality mode's line shows it)."""
     parts = []
     if more.get("long_context_decode_tok_s") is not None:
         parts.append(f"long-context decode {figure(more['long_context_decode_tok_s'], ' tok/s')}")
@@ -292,6 +290,14 @@ def sampled_eval(measured_with):
     return bool(protocol and protocol["sampled"])
 
 
+def all_sampled(measured_with):
+    """A crit Eval protocol whose every decode figure is sampled (from crit-eval-v0.8.0): the held-out prompts, each
+    long-context curve point and each concurrency level too. Before it those decoded greedily, and crit-hub reports
+    no greedy decode."""
+    protocol = eval_protocol(measured_with)
+    return bool(protocol and protocol["order"] >= (1, 0, 8))
+
+
 # The quality modes crit-hub knows, in the order pages show them: schemas/quality-modes.yaml.
 MODES_FILE = Path(__file__).resolve().parent.parent / "schemas" / "quality-modes.yaml"
 _modes = None
@@ -317,6 +323,15 @@ def throughput_score(data, clients):
     levels = ((data.get("concurrency") or {}).get("levels") or {}) if isinstance(data, dict) else {}
     level = levels.get(str(clients)) if isinstance(levels, dict) else None
     return level.get("aggregate_tps") if isinstance(level, dict) and level.get("qualified") else None
+
+
+def served_context(data):
+    """The context a crit Eval result file served in full: its required context where the curve measured that point,
+    None where it did not (a run without --certify never serves it)."""
+    context = (data.get("context") or {}) if isinstance(data, dict) else {}
+    tokens = context.get("tokens")
+    point = (context.get("points") or {}).get(str(tokens))
+    return tokens if isinstance(point, dict) and point.get("status") == "measured" else None
 
 
 def worst_quality(data, field):
@@ -369,7 +384,8 @@ def mode_text(mode):
 
 
 def sampled_text(sampling):
-    """How a crit-eval-v7 decode was sampled: at the model's defaults, or the settings and why they differ."""
+    """How a crit-eval-v7 or sampled self-reported decode was sampled: at the model's defaults, or the settings and
+    why they differ."""
     if not sampling:
         return "decode sampled at the model's defaults"
     settings = ", ".join(f"{key} {value}" for key, value in sampling["settings"].items())
@@ -395,8 +411,9 @@ def measured(results):
         named = f" ({pair(result)})" if len(results) > 1 else ""
         label = lambda name: f"- **{name}**{named}: " if named else f"- **{name}:** "
         how = result["measured_with"]
-        how = (f"crit Eval ({how}, " + (sampled_text(result.get("sampling")) if sampled_eval(how) else "greedy decode") + ")"
-               if crit_eval(how) else f"self-reported ({how})")
+        how = (f"crit Eval ({how}, " + (sampled_text(result.get("sampling")) if sampled_eval(how) else "no sampled decode") + ")"
+               if crit_eval(how) else f"self-reported ({how}" + (f"; {sampled_text(result['sampling'])}"
+                                                                   if result.get("sampling") else "") + ")")
         files = [f"[{Path(e['file']).name}]({e['file']})" for e in result.get("evidence") or []]
         by = f"by [{result['by']}](https://github.com/{result['by']}), " if result.get("by") else ""
         lines.append(label("Measured with") + by + " · ".join([how] + files))
@@ -421,7 +438,7 @@ def measured(results):
         for rep in reproductions(result):
             files = [f"[{Path(e['file']).name}]({e['file']})" for e in rep["evidence"]]
             how = f"crit Eval ({rep['measured_with']}, " + (sampled_text(rep.get("sampling")) if sampled_eval(
-                rep["measured_with"]) else "greedy decode") + ")"
+                rep["measured_with"]) else "no sampled decode") + ")"
             lines.append(label("Reproduced") + f"by [{rep['by']}](https://github.com/{rep['by']}) on "
                          f"{rep['measured_on']} in quality mode {mode_label(quality_mode(rep))}, " + " · ".join([how] + files)
                          + (f"; {rep['hardware']}" if rep.get("hardware") else ""))
@@ -630,18 +647,19 @@ def _context(tokens):
 
 
 def result_charts(data):
-    """The charts one crit Eval result file gives, by file name: decode by context and decode by workload."""
+    """The charts one crit Eval result file gives, by file name: decode by context and decode by workload, both
+    sampled decode (a file whose curve or speed cases decoded greedily gives no such chart)."""
     charts = {}
-    points = sorted((p["context"], p["decode_tps"]) for p in ((((data.get("status") or {}).get("kpis") or {}).get("context") or {})
+    points = [] if not all_sampled(data.get("protocol")) else sorted((p["context"], p["decode_tps"]) for p in ((((data.get("status") or {}).get("kpis") or {}).get("context") or {})
                     .get("points") or {}).values() if isinstance(p.get("context"), int) and isinstance(p.get("decode_tps"), (int, float)))
     if len(points) >= 2:
         charts["decode-by-context.svg"] = line_chart("Decode by context", "tok/s, one request at each context length (crit Eval)",
                                                      [(_context(c), v) for c, v in points])
     sampled = data.get("sampled_speed") or {}
-    kind, suite = ("sampled", sampled) if sampled.get("status") == "measured" and sampled.get("decode_score") else ("greedy", data.get("speed") or {})
+    suite = sampled if sampled.get("status") == "measured" and sampled.get("decode_score") else {}
     cases = [(name, c) for name, c in (suite.get("cases") or {}).items() if isinstance(c, dict) and isinstance(c.get("decode_tps"), (int, float))]
     if cases:
-        charts["decode-by-workload.svg"] = bars_chart("Decode by workload", f"tok/s per crit Eval speed case, {kind} decode",
+        charts["decode-by-workload.svg"] = bars_chart("Decode by workload", "tok/s per crit Eval speed case, sampled decode",
                                                       [(n, c["decode_tps"]) for n, c in cases], lambda v: f"{v:,.1f} tok/s")
     return charts
 
@@ -658,6 +676,18 @@ def _tps(value):
     return f"{value:,.1f} tok/s" if value < 1000 else f"{value:,.0f} tok/s"
 
 
+def _start(start):
+    """crit Eval's start (its result's `start`): the seconds, cold or warm where the engine said, and its longest
+    phases and plugins."""
+    kind = {True: ", cold (built its kernels or plugin files)", False: ", warm"}.get(start.get("cold"), "")
+    parts = sorted(((name, value) for name, value in (start.get("phases") or {}).items() if _num(value)),
+                   key=lambda item: -item[1])[:2]
+    parts += sorted(((name, value) for name, value in (start.get("plugins") or {}).items() if _num(value)),
+                    key=lambda item: -item[1])[:2]
+    shown = ", ".join(f"{name} {value:,.1f} s" for name, value in parts if value >= .05)
+    return f"{start['seconds']:,.1f} s{kind}" + (f" ({shown})" if shown else "")
+
+
 def _table(head, align, rows):
     return "\n".join(["| " + " | ".join(head) + " |", "| " + " | ".join(align) + " |",
                       *("| " + " | ".join(row) + " |" for row in rows)])
@@ -665,8 +695,11 @@ def _table(head, align, rows):
 
 def measurement_tables(data):
     """Every figure one crit Eval result file holds, as markdown tables: the measurements, then the speed cases
-    and the context points. A figure the file lacks (an older protocol, a part not run) leaves its row out."""
+    and the context points. A figure the file lacks (an older protocol, a part not run) leaves its row out, and so
+    does every greedy decode: crit-hub reports decode sampled only (all_sampled: a protocol before crit-eval-v0.8.0
+    decoded its held-out prompts, curve points and whole requests greedily)."""
     g = lambda *keys: _dig(data, keys)
+    every = all_sampled(data.get("protocol"))
     kpis = g("status", "kpis") or {}
     sampled = g("sampled_speed") or {}
     speculative = bool(g("engine", "speculative"))
@@ -680,7 +713,6 @@ def measurement_tables(data):
     settings = sampled.get("sampling") or {}
     how = ", ".join(f"{k.replace('_', '-')} {v}" for k, v in settings.items())
     row(f"Decode, sampled ({how})" if how else "Decode, sampled", sampled, "decode_score", fmt=_tps)
-    row("Decode, greedy", kpis, "decode_greedy", "score", fmt=_tps)
     if speculative:
         row("Tokens per decode round, sampled", sampled, "tokens_per_round", fmt=lambda v: f"{v:.1f}")
     prefill = kpis.get("prefill") or {}
@@ -688,9 +720,10 @@ def measurement_tables(data):
         share = prefill.get("fraction_of_ceiling")
         rows.append(("Prefill", _tps(prefill["score"]) + (f", {share * 100:.0f}% of its ceiling" if _num(share) else "")))
     row("Time to first token", kpis, "ttft", "score_ms", fmt=_ms)
-    row("Whole requests, end to end", kpis, "end_to_end", "score", fmt=_tps)
-    row("Held-out prompts, decode", kpis, "heldout", "decode_score", fmt=_tps)
-    row("Long context, decode", data, "headroom", "context", "decode", "score", fmt=_tps)
+    if every:
+        row("Whole requests, end to end", kpis, "end_to_end", "score", fmt=_tps)
+        row("Held-out prompts, decode", kpis, "heldout", "decode_score", fmt=_tps)
+        row("Long context, decode", data, "headroom", "context", "decode", "score", fmt=_tps)
     row("Long context, first token", data, "headroom", "context", "ttft", "score_ms", fmt=_ms)
     row("Follow-up turn, first token", kpis, "followup", "ttft_ms", fmt=_ms)
     ppl, kld = kpis.get("perplexity") or {}, kpis.get("kl_divergence") or {}
@@ -718,22 +751,24 @@ def measurement_tables(data):
     draft, floor = _dig(headroom, ("projection", "draft_ms")), _dig(headroom, ("projection", "draft_floor_ms"))
     if speculative and _num(draft) and _num(floor):
         rows.append(("Draft step", f"{draft:.2f} ms, against {floor:.2f} ms of reads"))
-    row("Context", data, "context", "tokens", fmt=lambda v: f"{v:,} tokens")
+    general = generality(data)
+    if general:
+        rows.append(("Held-out prompts against the baseline engine (generality)", general))
+    row("Context", served_context(data), fmt=lambda v: f"{v:,} tokens")
     row("VRAM free at the full context", data, "context", "device_memory", "free_bytes", fmt=lambda v: f"{v / 1e9:.2f} GB")
-    row("Load time", data, "load_ms", fmt=_ms)
+    start = g("start") or {}
+    if _num(start.get("seconds")):
+        rows.append(("Engine start", _start(start)))
+    else:
+        row("Load time", data, "load_ms", fmt=_ms)
     tables = [_table(["Measurement", "Value"], [":---", "---:"], rows)] if rows else []
 
-    greedy = g("speed", "cases") or {}
-    cases = [(name, c) for name, c in (sampled.get("cases") or greedy).items() if isinstance(c, dict) and _num(c.get("decode_tps"))]
+    cases = [(name, c) for name, c in (sampled.get("cases") or {}).items() if isinstance(c, dict) and _num(c.get("decode_tps"))]
     if cases:
-        kind = "sampled" if sampled.get("cases") else "greedy"
-        both = kind == "sampled" and greedy
-        head = ["Speed case", "Prompt tokens", f"Decode, {kind}"] + (["Decode, greedy"] if both else []) \
-            + (["Tokens per round"] if speculative else []) + ["First token"]
+        head = ["Speed case", "Prompt tokens", "Decode, sampled"] + (["Tokens per round"] if speculative else []) + ["First token"]
         cell = lambda v, f: f(v) if _num(v) else "–"
         tables.append(_table(head, [":---"] + ["---:"] * (len(head) - 1), [
             [name, cell(c.get("prompt_tokens"), lambda v: f"{v:,}"), _tps(c["decode_tps"])]
-            + ([cell(_dig(greedy, (name, "decode_tps")), _tps)] if both else [])
             + ([cell(c.get("tokens_per_round"), lambda v: f"{v:.1f}")] if speculative else [])
             + [cell(c.get("ttft_ms"), _ms)] for name, c in cases]))
 
@@ -741,11 +776,40 @@ def measurement_tables(data):
     points = sorted((p for p in points.values() if isinstance(p, dict) and isinstance(p.get("context"), int)), key=lambda p: p["context"])
     if points:
         cell = lambda v, f: f(v) if _num(v) else "–"
-        head = ["Context", "Decode", "First token", "Prefill"] + (["Tokens per round"] if speculative else [])
+        # Before crit-eval-v0.8.0 a curve point's decode was greedy: those points show their first token and prefill.
+        head = ["Context"] + (["Decode, sampled"] if every else []) + ["First token", "Prefill"] \
+            + (["Tokens per round"] if speculative and every else [])
         tables.append(_table(head, [":---"] + ["---:"] * (len(head) - 1), [
-            [f"{p['context']:,}", cell(p.get("decode_tps"), _tps), cell(p.get("ttft_ms"), _ms), cell(p.get("prefill_tps"), _tps)]
-            + ([cell(p.get("tokens_per_round"), lambda v: f"{v:.1f}")] if speculative else []) for p in points]))
+            [f"{p['context']:,}"] + ([cell(p.get("decode_tps"), _tps)] if every else [])
+            + [cell(p.get("ttft_ms"), _ms), cell(p.get("prefill_tps"), _tps)]
+            + ([cell(p.get("tokens_per_round"), lambda v: f"{v:.1f}")] if speculative and every else []) for p in points]))
     return tables
+
+
+def failed_gates(data):
+    """A crit Eval result's failed gates, as (every one, those that keep a result off crit-hub). A speed gate compares
+    an engine's speed with its own at a lower context (lower_context) or with its baseline's (generality) and says
+    nothing about its output, so its verdict stays in the result file and refuses nothing. A lower_context that failed
+    for another reason than a slower case (the engine did not open there, a case was not measured, its close kept
+    device memory) is no speed verdict."""
+    failed = [str(g.get("name")) for g in _dig(data, ("status", "gates")) or [] if isinstance(g, dict) and g.get("state") == "fail"]
+    lower = _dig(data, ("context", "lower")) or {}
+    speed = {"generality"} | ({"lower_context"} if lower.get("slower") and not lower.get("error") and not lower.get("unmeasured")
+                              and _dig(lower, ("close", "returned")) is not False else set())
+    return failed, [name for name in failed if name not in speed]
+
+
+GENERALITY = {"pass": "passed", "fail": "failed"}
+
+
+def generality(data):
+    """What a result says of crit Eval's generality gate: its verdict, or that it was not measured and why, never blank
+    for an unmeasured one. None for a result from before the gate measured both engines by turns (no `generality`)."""
+    if not isinstance(data.get("generality"), dict):
+        return None
+    gate = next((g for g in _dig(data, ("status", "gates")) or [] if g.get("name") == "generality"), {})
+    said = " ".join(str(gate.get("detail") or data["generality"].get("reason") or "no reason given").split())
+    return f"{GENERALITY.get(gate.get('state'), 'not measured')}: {said}".replace("|", "/")
 
 
 def _dig(value, keys):

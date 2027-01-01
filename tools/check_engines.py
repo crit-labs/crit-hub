@@ -11,12 +11,12 @@ Each engine lives in engines/<owner>/<name>/, where <owner> is its contributor:
 Every result states the six headline stats (decode, prefill, time to first token, perplexity,
 mean KL divergence, context; null when not measured) and may state its throughput by concurrency. A result measured
 with crit Eval ("crit-eval-v7") lists its result files with their SHA-256, and every stat, further figure and
-throughput level must be what those files hold;
+throughput level must be what those files hold, and every decode figure sampled (crit-hub reports no greedy decode);
 any other result is the contributor's own report, and when evidence/self-reported.json is given
 every figure it states must be one that file records. A crit Eval result was judged in the quality mode its
 result files record (schemas/quality-modes.yaml lists the modes), which every card's result states as
-quality_mode. A crit engine's source is in
-crit-labs/crit-engines, pinned to a full commit, with its sealed run in card.lock.json.
+quality_mode. A crit engine is one checkpoint's: its source is in crit-labs/crit-engines, pinned to a full commit,
+with its sealed run in card.lock.json.
 """
 import argparse
 import datetime
@@ -77,10 +77,23 @@ FIGURES = cardlib.STATS + cardlib.MORE
 # What a self-reported measurement's figures may record: the stats, further figures and the throughput by concurrency.
 SELF_REPORTED_FIGURES = FIGURES + ("throughput",)
 # Figures a crit Eval result gives directly, and where (ranges across result files allowed).
-SCORES = {"decode_tok_s": ("speed", "decode_score"), "prefill_tok_s": ("speed", "prefill_score"),
-          "ttft_ms": ("speed", "ttft_score_ms"), "heldout_decode_tok_s": ("heldout", "decode_score")}
-# From crit-eval-v7 the headline decode is the sampled suite's and the greedy decode is a further figure.
-SCORES_V7 = {**SCORES, "decode_tok_s": ("sampled_speed", "decode_score"), "greedy_decode_tok_s": ("speed", "decode_score")}
+SCORES = {"prefill_tok_s": ("speed", "prefill_score"), "ttft_ms": ("speed", "ttft_score_ms"),
+          "heldout_decode_tok_s": ("heldout", "decode_score")}
+# From crit-eval-v7 the decode is the sampled suite's. crit-hub reports no greedy decode, so a result through v6
+# (greedy decode only) states none (greedy_problems).
+SCORES_V7 = {**SCORES, "decode_tok_s": ("sampled_speed", "decode_score")}
+# Further figures that are decode speeds: sampled in crit Eval from crit-eval-v0.8.0, greedy before it.
+DECODE_MORE = ("long_context_decode_tok_s", "heldout_decode_tok_s")
+
+# Engines whose card and README still state a greedy decode, by the SHA-256 of both files as published. Only their
+# owner may change an engine folder (check_owners.py), so these stay as they are until the owner approves the new
+# rendering. Any edit of either file ends the exception; the entry goes with the change that renders the card anew.
+AWAITING_OWNER = {
+    "Dualshok3/gguf-mmq-int4kv": ("7b383a82d1bd9ce3c4e612af34267463bb0f6bb229c1ff51b6cd95165a1ee745",
+                        "03804e88c31bd06d24bf9f32c0957190b42dfa3e3c8132fee1c9dbb720c09f6c"),
+    "Dualshok3/gguf-residency-fp8kv": ("1aa969ef73a15c32fdff5712eabb32abaaa25b90a177741f0469fc5d9eb2024a",
+                        "55196c9bf93d322c6ccf5870851a59db3755b4ef24523f7718892d2afd010659"),
+}
 
 
 def positive(value):
@@ -148,14 +161,14 @@ def check_identity(folder, card):
 
 
 def check_lineage(card):
-    """derived_from (the crit-hub engine the run started from) and built (what the run took), both written by
+    """derived_from (the crit-hub engine the run started from or built onto) and built (what the run took), both written by
     tools/export_engine.py from the run's records."""
     problems = []
     derived = card.get("derived_from")
     if derived is not None:
         if not isinstance(derived, dict) or set(derived) != {"engine", "source"} or not ENGINE_ID.fullmatch(str(derived.get("engine"))):
             problems.append("card.yaml derived_from is {engine: <owner>/<name>, source: {repository, revision, path}}: the crit-hub "
-                            "engine the run started from")
+                            "engine the run started from or built onto")
         else:
             source = derived["source"]
             if (not isinstance(source, dict) or set(source) - {"repository", "revision", "path"}
@@ -340,6 +353,9 @@ def check_checkpoints(card, lock):
     checkpoints = card.get("checkpoints")
     if not isinstance(checkpoints, dict):
         return ["card.yaml checkpoints pins the Hugging Face checkpoint of every measured or supported model, keyed by model"]
+    if card.get("origin") == "crit" and len(checkpoints) != 1:
+        return [f"card.yaml checkpoints lists {len(checkpoints)}: a crit engine is one checkpoint's. Contribute an engine "
+                "for each; crit engine add --from combines them on the user's machine"]
     measured = {str(r.get("model")) for r in card.get("results") or [] if isinstance(r, dict)}
     supported = {str(m) for g in card.get("supports") or [] if isinstance(g, dict) and isinstance(g.get("models"), list)
                  for m in g["models"]} - measured
@@ -374,16 +390,56 @@ def check_checkpoints(card, lock):
 def check_lock(card, lock):
     if lock is None:
         return ["missing card.lock.json: the exact checkpoint files and how the engine was built"]
-    if (not isinstance(lock, dict) or set(lock) - {"downloads"} != {"checkpoints", "provenance"}
+    if (not isinstance(lock, dict) or set(lock) - {"downloads", "routes"} != {"checkpoints", "provenance"}
             or not isinstance(lock["provenance"], dict)):
-        return ['card.lock.json is {"checkpoints": {...}, "provenance": {...}}, with "downloads": [...] for drafters']
-    provenance = lock["provenance"]
+        return ['card.lock.json is {"checkpoints": {...}, "provenance": {...}}, with "downloads": [...] for drafters '
+                'and "routes": {...} for the route of a crit engine']
+    problems = check_provenance(card, lock["provenance"], "card.lock.json provenance")
+    if card.get("origin") == "crit" and isinstance(lock["checkpoints"], dict) and len(lock["checkpoints"]) != 1:
+        problems.append(f"card.lock.json checkpoints lists {len(lock['checkpoints'])}: a crit engine is one checkpoint's")
+    if "routes" in lock:
+        problems += check_routes(card, lock)
+    return problems
+
+
+def check_provenance(card, provenance, name):
     problems = []
     if card.get("origin") == "crit":
         if not provenance.get("run_id") or not provenance.get("candidate_id"):
-            problems.append("card.lock.json provenance needs the sealed run_id and candidate_id")
+            problems.append(f"{name} needs the sealed run_id and candidate_id")
         if not SHA256.fullmatch(str(provenance.get("source_manifest_sha256"))):
-            problems.append("card.lock.json provenance needs the sealed source_manifest_sha256")
+            problems.append(f"{name} needs the sealed source_manifest_sha256")
+    return problems
+
+
+def check_routes(card, lock):
+    """card.lock.json routes: a crit engine's one route, keyed by its model, as the folder of the card's source that is
+    its package, that folder's route digest as exported (source_digest, which crit pull checks) and the sealed run
+    that measured it. A fast and an exact version of a model are two engines, never two routes of one."""
+    routes = lock["routes"]
+    if card.get("origin") != "crit":
+        return ["card.lock.json routes are a crit engine's: an external engine has none"]
+    if not isinstance(routes, dict) or len(routes) != 1:
+        return ["card.lock.json routes is {<model>: {path, source_digest, provenance}}, a crit engine's one route: "
+                "another version of the engine is an engine of its own"]
+    problems = []
+    for model, route in routes.items():
+        name = f"card.lock.json routes[{model}]"
+        if model not in (lock.get("checkpoints") or {}):
+            problems.append(f"{name}: card.lock.json checkpoints lists no files of {model}")
+        if not isinstance(route, dict) or set(route) != {"path", "source_digest", "provenance"}:
+            problems.append(f"{name} is {{path, source_digest, provenance}}")
+            continue
+        path = route["path"]
+        if (not isinstance(path, str) or not path or "\\" in path or ":" in path or path.startswith("/")
+                or any(part in {"", ".", ".."} for part in path.split("/"))):
+            problems.append(f"{name}: path is the route's package folder in the source, a relative forward-slash path")
+        if not SHA256.fullmatch(str(route["source_digest"])):
+            problems.append(f"{name}: source_digest is the route digest of that folder as exported")
+        if not isinstance(route["provenance"], dict):
+            problems.append(f"{name}: provenance is the sealed run that measured the route")
+        else:
+            problems += check_provenance(card, route["provenance"], f"{name} provenance")
     return problems
 
 
@@ -458,9 +514,30 @@ def read_evidence(folder, name, entries, allowed):
     return loaded, problems
 
 
+def greedy_problems(name, result):
+    """crit-hub reports decode sampled, never greedy. A crit Eval result through v6 measured decode greedily only, so
+    it states no decode; one before crit-eval-v0.8.0 decoded its held-out prompts, long-context curve and concurrency
+    levels greedily, so it states none of those. A self-reported decode, further decode figure or throughput states
+    the sampling it ran at (sampling)."""
+    how, stats, more = result.get("measured_with"), result.get("stats") or {}, result.get("more") or {}
+    problems = []
+    decodes = [key for key in DECODE_MORE if more.get(key) is not None] + (["throughput"] if result.get("throughput") else [])
+    if cardlib.crit_eval(how):
+        if stats.get("decode_tok_s") is not None and not cardlib.sampled_eval(how):
+            problems.append(f"{name}: {how} measured decode greedily only, and crit-hub reports no greedy decode: "
+                            "decode_tok_s is null")
+        if decodes and not cardlib.all_sampled(how):
+            problems.append(f"{name}: {how} decoded its {', '.join(decodes)} greedily (sampled from crit-eval-v0.8.0), "
+                            "and crit-hub reports no greedy decode: leave them out")
+    elif not result.get("sampling") and (stats.get("decode_tok_s") is not None or decodes):
+        problems.append(f"{name}: a self-reported decode states the sampling it ran at (sampling: source and settings); "
+                        "crit-hub reports no greedy decode")
+    return problems
+
+
 def check_crit_eval(name, result, loaded):
     """Every stat and further figure of a crit Eval result is what its result files hold."""
-    problems = []
+    problems = greedy_problems(name, result)
     gpu = re.sub(r"[^a-z0-9]", "", result["gpu"])
     sampled = cardlib.sampled_eval(result["measured_with"])
     for file, data in loaded:
@@ -491,9 +568,9 @@ def check_crit_eval(name, result, loaded):
                             f"{', '.join(cardlib.quality_modes())} (schemas/quality-modes.yaml)")
         elif judged != cardlib.quality_mode(result):
             problems.append(f"{name}: {file} was judged in quality mode {judged}; the card's quality_mode must be {judged}")
-        failed = [g.get("name") for g in (data.get("status") or {}).get("gates", []) if isinstance(g, dict) and g.get("state") == "fail"]
+        _, failed = cardlib.failed_gates(data)
         if failed:
-            problems.append(f"{name}: {file} failed gate(s) {', '.join(map(str, failed))}")
+            problems.append(f"{name}: {file} failed gate(s) {', '.join(failed)}")
         if gpu not in re.sub(r"[^a-z0-9]", "", str((data.get("device") or {}).get("device", "")).lower()):
             problems.append(f"{name}: {file} ran on {(data.get('device') or {}).get('device')}, not {result['gpu']}")
     stats, more = result["stats"], result.get("more") or {}
@@ -507,9 +584,10 @@ def check_crit_eval(name, result, loaded):
                 problems.append(f"{name}: {key} {value} is not the range of its result files' {field}, {scores}")
         elif len(loaded) != 1 or not matches(value, scores[0]):
             problems.append(f"{name}: {key} {value} is not its result file's {field}, {scores}")
-    tokens = {(data.get("context") or {}).get("tokens") for _, data in loaded}
+    tokens = {cardlib.served_context(data) for _, data in loaded}
     if stats["context_tokens"] is not None and tokens != {stats["context_tokens"]}:
-        problems.append(f"{name}: context_tokens {stats['context_tokens']} is not its result files' context, {sorted(tokens, key=str)}")
+        problems.append(f"{name}: context_tokens {stats['context_tokens']} is not the context its result files served, "
+                        f"{sorted(tokens, key=str)} (None: never served in full; crit eval run --certify serves it)")
     derived = {
         "ppl": ("ppl_ratio", 1, (stats["ppl"] or {}).get("vs_reference")),
         "kld_mean": ("kld_mean", 1, stats["kld_mean"]),
@@ -539,8 +617,6 @@ def check_crit_eval(name, result, loaded):
         elif len(loaded) != 1 or not matches(value, scores[0]):
             problems.append(f"{name}: throughput {value} at concurrency {clients} is not its result file's aggregate_tps at "
                             f"{clients} clients, {scores}")
-    if "greedy_decode_tok_s" in more and not sampled:
-        problems.append(f"{name}: greedy_decode_tok_s is for crit-eval-v7 results; through v6 decode itself is greedy")
     if "long_context_decode_tok_s" in more:
         scores = [(((data.get("status") or {}).get("kpis") or {}).get("context") or {}).get("decode", {}).get("score") for _, data in loaded]
         if not any(matches(more["long_context_decode_tok_s"], s) for s in scores if s is not None):
@@ -617,7 +693,7 @@ def check_closed(name, loaded):
     budget, one engine load for the run, no drafter beyond the checkpoint's own draft layers) qualifies when every check
     passed; one judged in preserve at preserve's budget too, whatever its protocol. A file from before those checks,
     whose protocol's budget for the mode for speed crit-hub cannot check, qualifies in preserve at preserve's budget
-    only. What the files cannot show, one configuration for every case and prompt length, the card declares."""
+    only. No gate of a closed result failed, the speed gates (cardlib.failed_gates) included. What the files cannot show, one configuration for every case and prompt length, the card declares."""
     problems = []
     for file, data in loaded:
         mode = cardlib.evidence_mode(data)
@@ -629,6 +705,10 @@ def check_closed(name, loaded):
         elif not closed and mode is not None and mode != "preserve":   # None: check_crit_eval reports it
             problems.append(f"{name}: {file} records no closed-track checks (track.closed), so it shows no {mode} budget "
                             "the closed track can check: measure it with a crit Eval that records them")
+        gates, _ = cardlib.failed_gates(data)
+        if gates:
+            problems.append(f"{name}: {file} failed gate(s) {', '.join(gates)}: a closed result passed every gate it "
+                            "measured, so this one is open")
         if closed and closed.get("qualifies") is not True:
             failed = [f"{check} {row.get('state')}" for check, row in (closed.get("checks") or {}).items()
                       if isinstance(row, dict) and row.get("state") != "pass"]
@@ -700,8 +780,12 @@ def check_results(folder, card):
         on = result.get("measured_on")
         if on is not None and not (isinstance(on, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", on)):
             problems.append(f"{name}: measured_on is the day it was measured, YYYY-MM-DD, or null when unknown")
-        if "sampling" in result and not cardlib.sampled_eval(result["measured_with"]):
-            problems.append(f"{name}: sampling states a crit-eval-v7 result's non-default sampling")
+        if "sampling" in result and cardlib.crit_eval(result["measured_with"]) \
+                and not cardlib.sampled_eval(result["measured_with"]):
+            problems.append(f"{name}: sampling states a crit-eval-v7 result's non-default sampling, or the sampling a "
+                            "self-reported decode ran at")
+        if not cardlib.crit_eval(result["measured_with"]):
+            problems += greedy_problems(name, result)
         if not MODE.fullmatch(str(result.get("quality_mode"))) or result.get("quality_mode") not in cardlib.quality_modes():
             problems.append(f"{name}: quality_mode is one of {', '.join(cardlib.quality_modes())} (schemas/quality-modes.yaml), "
                             f"not {result.get('quality_mode')}: every result states the mode it was judged in")
@@ -766,6 +850,13 @@ def check_schema(card):
             for e in sorted(validator.iter_errors(card), key=lambda e: list(map(str, e.absolute_path)))]
 
 
+def awaits_owner(folder):
+    """Whether the folder's card.yaml and README.md are exactly the published ones AWAITING_OWNER names."""
+    files = [folder / "card.yaml", folder / "README.md"]
+    return all(f.is_file() for f in files) and AWAITING_OWNER.get(f"{folder.parent.name}/{folder.name}") == tuple(
+        hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest() for f in files)
+
+
 def check_readme(folder, card, drawn):
     readme = card.get("readme")
     keys = [key for key, _ in cardlib.SECTIONS]
@@ -785,7 +876,7 @@ def check_readme(folder, card, drawn):
         rendered = cardlib.render(card, list(drawn), cardlib.measurements(folder, card))
     except (KeyError, TypeError, AttributeError, IndexError, ValueError) as e:
         return [f"README.md cannot be rendered from card.yaml: {e!r}"]
-    if not path.is_file() or path.read_text(encoding="utf-8") != rendered:
+    if not awaits_owner(folder) and (not path.is_file() or path.read_text(encoding="utf-8") != rendered):
         return [f"README.md is not the rendered card; run python -B tools/card.py {folder.as_posix()}"]
     stale = cardlib.stale_charts(folder, drawn)
     if stale:
@@ -808,6 +899,9 @@ def check(folder):
         lock = cardlib.load_lock(folder)
     except json.JSONDecodeError as e:
         return [f"card.lock.json is not JSON: {e}"]
+    if awaits_owner(folder):
+        for result in card["results"]:
+            result.get("more", {}).pop("greedy_decode_tok_s", None)
     problems = (check_schema(card) + check_identity(folder, card) + check_requirements(card) + check_build(card)
                 + check_downloads(card, lock) + check_supports(card) + check_lineage(card))
     result_problems, listed = check_results(folder, card)
@@ -856,6 +950,9 @@ def main(hub):
             print(f"FAIL {name}\n  " + "\n  ".join(problems))
         else:
             print(f"ok   {name}")
+            for general in map(cardlib.generality, cardlib.eval_files(folder, cardlib.load(folder)).values()):
+                if general and general.startswith("not measured"):
+                    print(f"  generality {general}")
     if failed:
         raise SystemExit(f"{failed} of {len(folders)} engine folders need changes")
     print(f"{len(folders)} engine folders match their cards")

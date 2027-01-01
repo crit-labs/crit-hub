@@ -2,7 +2,13 @@
 
 Every working engine you add saves the next person from building it again. An engine is one folder,
 `engines/<your account>/<name>/`, named after its design, for example `mtp7-device-confidence`.
-Several designs can share a GPU and model, whether they were built with crit or not. The
+Several designs can share a GPU and model, whether they were built with crit or not.
+
+A crit engine is one model's: one checkpoint and one route, built for one GPU. A fast and an exact version are two
+engines, and so is a port to another GPU with its own kernel tuning. Whoever wants several models behind one address
+combines the engines on their own machine
+([combining engines](https://github.com/crit-labs/crit/blob/main/docs/ROUTES.md#combining-engines)), so export a route
+of a combined engine from its own run, as the engine it is. An external engine may list several checkpoints. The
 [folder layout](engines/README.md) describes what goes in it; in short, you write one file,
 `card.yaml`, and tools write the rest.
 
@@ -30,19 +36,34 @@ benchmark or a leaderboard run, is shown as your own report, with its method, li
 requests at once, by concurrency (`throughput`): from crit Eval's concurrency part, which measures a
 server that runs several requests at once, or as your own report.
 
+Decode is reported sampled, never greedy: real requests sample. crit Eval measures it sampled from
+crit-eval-v7; your own decode or throughput states the sampling it ran at (`sampling`), and a greedy
+decode is not shown anywhere ([decode](engines/README.md#stats)).
+
 crit Eval needs no crit engine:
-[`crit eval run --url`](https://github.com/crit-labs/crit/blob/main/docs/eval/README.md#engines-behind-a-server)
+[`crit eval run --url`](https://github.com/crit-labs/crit-eval/blob/main/docs/README.md#engines-behind-a-server)
 measures any engine behind an OpenAI-compatible chat API, sending every prompt to
-`/chat/completions` and scoring quality on the engine's own replies. Run it on the commit you pin:
+`/chat/completions`. Install it with `python -m pip install "crit-eval[reference]"` (the command is then
+`crit-eval`) or with crit, and run it on the commit you pin:
 
 ```sh
+crit eval probe --out device.json
 crit eval run --url http://127.0.0.1:8000/v1 --model <model folder> --data <prepared Eval data> \
-  --context <the context the server was started with> --out result.json
+  --device device.json --context <the context the server was started with> --certify --out result.json
 ```
 
-Prepare the Eval data and score the reference first (`crit eval prepare` and `crit eval reference`,
-as crit's [Eval guide](https://github.com/crit-labs/crit/blob/main/docs/eval/README.md) describes),
-or the result carries no quality figures. Then copy `result.json` to `evidence/crit-eval.json`.
+- **`--certify`** measures every stage and serves one request that fills the context your card will state. Without it a
+  run stops where its time budget ends and never serves that context. `--profile hub`, for a server started with
+  200,000 tokens, does the same with the settings fixed.
+- **Quality** needs the reference's scores in the data first: `crit eval fetch` gets a published set, else
+  `crit eval prepare` and `crit eval reference` make them
+  ([guide](https://github.com/crit-labs/crit-eval/blob/main/docs/README.md)). It also needs a server that scores fixed
+  texts, as `crit serve` does; another server's result carries no perplexity or KL divergence, and its card says
+  `null`.
+
+Then copy `result.json` to `evidence/crit-eval.json`, unchanged. A failed gate refuses it, except the two that judge only
+speed, `lower_context` and `generality`: their verdicts stay in the file, and the result goes on the open track
+([speed gates](engines/README.md#provenance)).
 
 ## Closed and open tracks
 
@@ -55,7 +76,7 @@ and SPEC's base and peak do. The website shows the closed track by default.
   layers (its MTP head) as the only drafter where it has them, no drafter trained or picked elsewhere. A
   crit Eval result file that records `track.closed` checks what it can of this (`track.closed`: the quality
   mode at its budget, one engine load, a draft step no bigger than the checkpoint's own draft layers), and
-  `tools/check_engines.py` refuses a closed result whose files do not qualify; a file from before those
+  `tools/check_engines.py` refuses a closed result whose files do not qualify or record any failed gate; a file without those
   checks qualifies in `preserve` at preserve's budget only. The rest is your declaration.
 - **open**: anything else the protocol allows: a budget of its own, other drafters, settings per case.
 
@@ -76,9 +97,11 @@ and SPEC's base and peak do. The website shows the closed track by default.
    the exporter fills in the commit.
 3. **Export the entry.** `python -B tools/export_engine.py entry` writes the folder: card.yaml with
    your README's sections, pinned to the crit-engines commit; card.lock.json with the
-   checkpoint's files and the sealed run's provenance; and, for each `--eval attempt-N`, the
+   checkpoint's files, the sealed run's provenance and the engine's route (`engine/` and its route
+   digest, which `crit pull` checks); and, for each `--eval attempt-N`, the
    candidate's sealed crit Eval result in `evidence/`, from which it fills the six stats, further
-   figures and throughput by concurrency.
+   figures and throughput by concurrency. A run built from or onto a crit-hub engine names it in
+   `derived_from`; where the run's records do not lead to one, the exporter says so and you fill it in.
 4. **Fill in the card**: summary, license, features and requirements, the `build` command when the
    source needs one (what `crit pull` runs in `engine/`), and any downloads: list a drafter's files
    with `python -B tools/lock_download.py engines/<owner>/<name> <drafter folder> --repository ...
@@ -135,7 +158,8 @@ measured with `crit eval run --url`). On a GPU and model the card measured, your
 mode the result was judged in (`crit bench` measures in it; with `crit eval run`, pass its `--quality-mode`); on
 one it did not, a new **result** (with `by`), which leaves the card's `supports`. Your result file goes into `evidence/` as
 the next `crit-eval-N.json`, unchanged, and every figure must be what it holds, as for the contributor's
-own. The engine's folder is its contributor's: they approve the pull request (Who approves and merges).
+own. The engine's folder is its contributor's: they approve the pull request
+([Who approves and merges](#who-approves-and-merges)).
 
 ## Update an engine
 

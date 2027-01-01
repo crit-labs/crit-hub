@@ -7,9 +7,9 @@
 > [!NOTE]
 > **Contributed by** [crit-labs](https://github.com/crit-labs)
 
-| Quality mode | Decode (sampled) | Decode (greedy) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| speed (rows: decode repeatable, prompt repeatable) | **211.9 tok/s** | – | **17,435 tok/s** | **107 ms** | **+7.2% vs reference** | **0.092** | **200,000 tok** |
+| Quality mode | Decode (sampled) | Prefill | TTFT | Perplexity | Mean KL divergence | Context |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| speed (rows: decode repeatable, prompt repeatable) | **211.9 tok/s** | **17,435 tok/s** | **107 ms** | **+7.2% vs reference** | **0.092** | **200,000 tok** |
 
 - **Measured with:** crit Eval (crit-eval-v0.10.5, decode sampled at the model's defaults) · [crit-eval.json](evidence/crit-eval.json)
 - **Track:** open: any choice the protocol allows (a budget of its own, drafter, settings per case)
@@ -51,7 +51,6 @@
 | Measurement | Value |
 | :--- | ---: |
 | Decode, sampled (temperature 1.0, top-p 0.95) | 211.9 tok/s |
-| Decode, greedy | 216.5 tok/s |
 | Tokens per decode round, sampled | 2.7 |
 | Prefill | 17,435 tok/s, 13% of its ceiling |
 | Time to first token | 107 ms |
@@ -69,18 +68,18 @@
 | Draft step | 0.04 ms, against 1.40 ms of reads |
 | Context | 200,000 tokens |
 | VRAM free at the full context | 13.42 GB |
-| Load time | 21.1 s |
+| Engine start | 21.1 s, cold (built its kernels or plugin files) (plugins 10.8 s, warm 1.8 s, dory2-model 10.3 s, fused-norms 0.1 s) |
 
-| Speed case | Prompt tokens | Decode, sampled | Decode, greedy | Tokens per round | First token |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| chat | 92 | 188.8 tok/s | 175.8 tok/s | 2.5 | 47 ms |
-| code | 103 | 208.9 tok/s | 229.2 tok/s | 2.7 | 46 ms |
-| math | 214 | 221.1 tok/s | 226.5 tok/s | 2.7 | 40 ms |
-| tool-call | 2,085 | 243.7 tok/s | 231.1 tok/s | 2.9 | 158 ms |
-| long-summary | 3,584 | 184.6 tok/s | 209.3 tok/s | 2.5 | 204 ms |
-| agent-long | 14,336 | 230.6 tok/s | 233.1 tok/s | 2.9 | 783 ms |
+| Speed case | Prompt tokens | Decode, sampled | Tokens per round | First token |
+| :--- | ---: | ---: | ---: | ---: |
+| chat | 92 | 188.8 tok/s | 2.5 | 47 ms |
+| code | 103 | 208.9 tok/s | 2.7 | 46 ms |
+| math | 214 | 221.1 tok/s | 2.7 | 40 ms |
+| tool-call | 2,085 | 243.7 tok/s | 2.9 | 158 ms |
+| long-summary | 3,584 | 184.6 tok/s | 2.5 | 204 ms |
+| agent-long | 14,336 | 230.6 tok/s | 2.9 | 783 ms |
 
-| Context | Decode | First token | Prefill | Tokens per round |
+| Context | Decode, sampled | First token | Prefill | Tokens per round |
 | :--- | ---: | ---: | ---: | ---: |
 | 32,768 | 182.9 tok/s | 2.3 s | 13,695 tok/s | 2.5 |
 | 200,000 | 104.6 tok/s | 50.1 s | 3,986 tok/s | 2.5 |

@@ -1,0 +1,126 @@
+{
+  "checkpoints": {
+    "nemochonk-nano-95b-a7b-preview@NVFP4": {
+      "repository": "sojufx/NemoChonk-Nano-95B-A7B-Preview-NVFP4",
+      "revision": "2a7dd8621a13b8ab1c0158be357b775a7d647ad0",
+      "files": [
+        {
+          "path": "LICENSE.md",
+          "bytes": 3010,
+          "sha256": "6fe2ba6703c7530629e338d7e6cbb5e31a3bce8140872798fd75f21f2f70d38b"
+        },
+        {
+          "path": "README.md",
+          "bytes": 6957,
+          "sha256": "fb5814ae4d37b4c8d36bf419c6fe43148a70affcaf97b7aeaf086cdae3f3e8ba"
+        },
+        {
+          "path": "README.upstream.md",
+          "bytes": 15278,
+          "sha256": "e0154e6d46eaadeaeb678c11364ee9ca4e4741974ba978ea6de687a3ef592208"
+        },
+        {
+          "path": "chat_template.jinja",
+          "bytes": 14258,
+          "sha256": "27d9d8e72b09bd45acbb9ba42b58b5826d1e2e0e9ecfdd7177469d570cb523ec"
+        },
+        {
+          "path": "config.json",
+          "bytes": 3987,
+          "sha256": "3bef3c61c56fb1bbb4281235f50557440ef033e43c4f5c37e336891e8c4f3d63"
+        },
+        {
+          "path": "configuration_nemochonk.py",
+          "bytes": 5412,
+          "sha256": "59a0873a4774acbe86ade86ab3bf7b315d1f4c4106766c516bcaaecee3f74fd3"
+        },
+        {
+          "path": "consolidated-00001-of-00004.safetensors",
+          "bytes": 20918893634,
+          "sha256": "dc358c2357f23b83a63eb28472ce6c4497450c8c0688b14a41b16a2fe7f3b155"
+        },
+        {
+          "path": "consolidated-00002-of-00004.safetensors",
+          "bytes": 21073996074,
+          "sha256": "25b0c048553ba82135fb36aaef3b0fe75568f15863fa110da05e25cf3ab8483e"
+        },
+        {
+          "path": "consolidated-00003-of-00004.safetensors",
+          "bytes": 20806175212,
+          "sha256": "42bcdaeca000e7f4d53e35e329b936fcfbd435b90368fc55a3f091ca5d55c80a"
+        },
+        {
+          "path": "consolidated-00004-of-00004.safetensors",
+          "bytes": 3414290414,
+          "sha256": "f9947a9df0a8281142dcb728bd4bf7243daf1fd887a0dae45a43eff160b7c135"
+        },
+        {
+          "path": "model.safetensors.index.json",
+          "bytes": 7835730,
+          "sha256": "825d2216ea3fe82ff2a698cc4997d8e7c0e1168cf6475e10624c9d332d31a3b2"
+        },
+        {
+          "path": "modeling_nemochonk.py",
+          "bytes": 22679,
+          "sha256": "bc4410d47ad3f34276cb871da97f5d39b2794aee2e34a3d2c871d7c9702e8800"
+        },
+        {
+          "path": "params.json",
+          "bytes": 4187,
+          "sha256": "6adf0b5db1e58074b1eb878c3e177563ad305bb883ad408e1e14ac8fedad683b"
+        },
+        {
+          "path": "tekken.json",
+          "bytes": 33528416,
+          "sha256": "27aeaa4a09f008272de4fb4636d39e11822ac0fe6b6c7431344a191d8f1bb70c"
+        },
+        {
+          "path": "tokenizer.json",
+          "bytes": 36285805,
+          "sha256": "5eb878a3fe8c7a640c58f108e34d1eb7f7e53a83480987fd8ea3634609d2b6fc"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "bytes": 220,
+          "sha256": "ad6dc6a5790d0f94170998ab79921c97d28ea54602abcdb33cba3132d13ac233"
+        },
+        {
+          "path": "verification.json",
+          "bytes": 1765990,
+          "sha256": "1fb462ba3818fb25df64d3065a50b5ca9f702c4c4627183d7f13f7dcc0d293a9"
+        }
+      ],
+      "run_model_manifest_sha256": "1600787ab9b69723e58b90bcf0024fa77da6295d41dddf865504d20e59d43e47"
+    }
+  },
+  "provenance": {
+    "run_id": "run-20261231T052914Z-2cf679c0",
+    "candidate_id": "candidate-0008",
+    "source_manifest_sha256": "0ff09d20abc4271f120a8d092581e7cdc988cff3708ac6a4e2a9fb3a208c0cf3",
+    "original_package_sha256": "580c4b5deee2dc5bc6ac830ce265bd0fbc8bb5497a8e48d6bec025c056b81730",
+    "configuration_sha256": "fc30b7cbae2f3b65d145821726aca8248f1b473a53d7bd7cb36346386597970c",
+    "model_manifest_sha256": "1600787ab9b69723e58b90bcf0024fa77da6295d41dddf865504d20e59d43e47",
+    "toolchain": {
+      "identity": "crit local clone"
+    },
+    "runtime_prerequisites": []
+  },
+  "routes": {
+    "nemochonk-nano-95b-a7b-preview@NVFP4": {
+      "path": "engine",
+      "source_digest": "810f0d33b32c9883a0410fc7cac69e468911fc7983f701f3c34b0c6cdb81770f",
+      "provenance": {
+        "run_id": "run-20261231T052914Z-2cf679c0",
+        "candidate_id": "candidate-0008",
+        "source_manifest_sha256": "0ff09d20abc4271f120a8d092581e7cdc988cff3708ac6a4e2a9fb3a208c0cf3",
+        "original_package_sha256": "580c4b5deee2dc5bc6ac830ce265bd0fbc8bb5497a8e48d6bec025c056b81730",
+        "configuration_sha256": "fc30b7cbae2f3b65d145821726aca8248f1b473a53d7bd7cb36346386597970c",
+        "model_manifest_sha256": "1600787ab9b69723e58b90bcf0024fa77da6295d41dddf865504d20e59d43e47",
+        "toolchain": {
+          "identity": "crit local clone"
+        },
+        "runtime_prerequisites": []
+      }
+    }
+  }
+}

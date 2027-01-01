@@ -1,0 +1,112 @@
+{
+  "checkpoints": {
+    "inkling-2-mini@NVFP4": {
+      "repository": "thinkingmachines/Inkling-2-Mini",
+      "revision": "ed40e7da625f594fc9c4990f5f66be24873c22d7",
+      "files": [
+        {
+          "path": "README.md",
+          "bytes": 54831,
+          "sha256": "02f4cd9085aebde693ba95bfefca487eb6c098fccce6fe826fd8e90dfac56034"
+        },
+        {
+          "path": "chat_template.jinja",
+          "bytes": 6868,
+          "sha256": "53a9035f3255945704b5857657cfb00c1165090c0641c4f782a0cbf268cc16dc"
+        },
+        {
+          "path": "config.json",
+          "bytes": 2722,
+          "sha256": "a7a349601f0984c4abf999c480ef775d8567d21f5f84b4e8a3e035b44f288dc2"
+        },
+        {
+          "path": "generation_config.json",
+          "bytes": 98,
+          "sha256": "a08737c07a65a8fdf69f7cf086576210e5aad4b241437090b26d7b0c4f7905f7"
+        },
+        {
+          "path": "hf_quant_config.json",
+          "bytes": 67924,
+          "sha256": "7c656207d3ce37879c7be209a036b0dde43bf01f78159bff06880b868ed57143"
+        },
+        {
+          "path": "model-00001-of-00001.safetensors",
+          "bytes": 19526019168,
+          "sha256": "65e60f51aa1284d4fb022584908c315270334d991828bb774af60584523539d1"
+        },
+        {
+          "path": "model.safetensors.index.json",
+          "bytes": 109300,
+          "sha256": "c1631065b7b00787993522dddc66a68b3abee869192977fb3dcb796e63bc5838"
+        },
+        {
+          "path": "mtp.safetensors",
+          "bytes": 635801416,
+          "sha256": "7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2"
+        },
+        {
+          "path": "processor_config.json",
+          "bytes": 461,
+          "sha256": "d7350adce18c8be4b607f261c8f0f7eabbf720bb7aaf648a43d4f8372bbacc2d"
+        },
+        {
+          "path": "special_tokens_map.json",
+          "bytes": 529,
+          "sha256": "c16f44b3594563d82743ddb0417a2be1bfe3e2000dfad2da4b8f32554593e1a0"
+        },
+        {
+          "path": "tiktoken/tokenizer.model",
+          "bytes": 3386494,
+          "sha256": "f170372dd655728909228220d77cf6b8104a59f38a91262a7d2c4027906ec0d8"
+        },
+        {
+          "path": "tokenizer.json",
+          "bytes": 26178678,
+          "sha256": "7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "bytes": 13235,
+          "sha256": "bf09342d285139fd37ce10c70878af1d52cb390e9901e10248654293a80ee636"
+        }
+      ],
+      "run_model_manifest_sha256": "3bbcb19e37ef7c16c79fae656cb8298885ee933e81f73e7408463500cc632df7"
+    }
+  },
+  "provenance": {
+    "run_id": "run-20261231T004740Z-9182493b",
+    "candidate_id": "candidate-0006",
+    "source_manifest_sha256": "bf4ed0acec559b1e87b92f37f8937cc865ee4a896be25cafeeff077c4954ee2a",
+    "original_package_sha256": "bd60f6ed2afe00d128795df1bbeb80146169138ad02b2af75c9abb14c48b6d8a",
+    "configuration_sha256": "1385cfbd130c259857025ea483d1daea7a206a9a2b7853001417731b0fa26087",
+    "model_manifest_sha256": "3bbcb19e37ef7c16c79fae656cb8298885ee933e81f73e7408463500cc632df7",
+    "toolchain": {
+      "python": "3.12.3",
+      "torch": "2.14.1+cu130",
+      "nvcc": "13.1.115",
+      "crit": "62813c0c57f93f1dc5abd1c3a780f32d4ff9edaf"
+    },
+    "runtime_prerequisites": []
+  },
+  "routes": {
+    "inkling-2-mini@NVFP4": {
+      "path": "engine",
+      "source_digest": "2e21b3bc994d89e5143acb05380411a772ea29a53262d2e93faa15d4959bdc6f",
+      "provenance": {
+        "run_id": "run-20261231T004740Z-9182493b",
+        "candidate_id": "candidate-0006",
+        "source_manifest_sha256": "bf4ed0acec559b1e87b92f37f8937cc865ee4a896be25cafeeff077c4954ee2a",
+        "original_package_sha256": "bd60f6ed2afe00d128795df1bbeb80146169138ad02b2af75c9abb14c48b6d8a",
+        "configuration_sha256": "1385cfbd130c259857025ea483d1daea7a206a9a2b7853001417731b0fa26087",
+        "model_manifest_sha256": "3bbcb19e37ef7c16c79fae656cb8298885ee933e81f73e7408463500cc632df7",
+        "toolchain": {
+          "python": "3.12.3",
+          "torch": "2.14.1+cu130",
+          "nvcc": "13.1.115",
+          "crit": "62813c0c57f93f1dc5abd1c3a780f32d4ff9edaf"
+        },
+        "runtime_prerequisites": []
+      }
+    }
+  }
+}

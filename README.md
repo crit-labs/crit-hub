@@ -5,7 +5,7 @@
   crit-hub
 </h1>
 
-### Huggingface for tailored inference engines. Don't rebuild an engine that already exists.
+### Hugging Face for tailored inference engines. Don't rebuild an engine that already exists.
 
 <p align="center">
   <a href="https://github.com/crit-labs/crit-hub#quick-start"><img src="https://raw.githubusercontent.com/crit-labs/.github/main/brand/button-docs.svg" alt="Docs" height="34" /></a>
@@ -47,15 +47,30 @@ so you can find one built for your hardware and target LLM.**
 
 ## Quick start
 
-Look through [engines/](engines/): each engine's README opens with its six stats for every GPU
-and model it was measured on, then what it requires, the exact Hugging Face checkpoint it runs and
-its pinned source, and explains how to build it and open chat. It says whether it was built with
-crit or is an external engine, whose source you should read before you build it; its `card.yaml`
-holds the same in a form your agent can read. Or give this prompt to your coding agent and name your
-GPU and target LLM:
+Browse [crit-hub.dev](https://crit-hub.dev) or [engines/](engines/), or give this prompt to your coding agent and
+name your GPU and target LLM:
 ```bash
 Check github.com/crit-labs/crit-hub for an inference engine for my GPU and model, then build and run it.
 ```
+
+An engine built with crit installs and runs in two commands. `crit pull` checks your machine against what the engine
+requires, fetches its pinned source and the exact checkpoint, checks every file and builds it; `crit serve` gives you
+an OpenAI-compatible API:
+```sh
+python -m pip install crit
+crit pull OWNER/NAME
+crit serve --engine OWNER/NAME
+```
+
+An external engine has its own build steps in its README. crit-hub has not reviewed its source, so read it first.
+
+**Several models behind one address.** A crit engine here runs one model. Engines you pulled can answer from one
+server, each under its own model name, or become routes of one engine of yours (`crit engine add --from`):
+[One engine, many models](https://github.com/crit-labs/crit#one-engine-many-models) shows both.
+
+Each engine's README opens with its six stats for every GPU and model it was measured on, then what it requires, the
+exact Hugging Face checkpoint it runs, its pinned source, and how to build it and open chat. Its `card.yaml` holds the
+same in a form your agent can read.
 
 Nothing fits yet? Build one with [crit](https://github.com/crit-labs/crit) and [contribute](CONTRIBUTING.md) it.
 
