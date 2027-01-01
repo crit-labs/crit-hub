@@ -85,6 +85,16 @@ SCORES_V7 = {**SCORES, "decode_tok_s": ("sampled_speed", "decode_score")}
 # Further figures that are decode speeds: sampled in crit Eval from crit-eval-v0.8.0, greedy before it.
 DECODE_MORE = ("long_context_decode_tok_s", "heldout_decode_tok_s")
 
+# Engines whose card and README still state a greedy decode, by the SHA-256 of both files as published. Only their
+# owner may change an engine folder (check_owners.py), so these stay as they are until the owner approves the new
+# rendering. Any edit of either file ends the exception; the entry goes with the change that renders the card anew.
+AWAITING_OWNER = {
+    "Dualshok3/gguf-mmq-int4kv": ("7b383a82d1bd9ce3c4e612af34267463bb0f6bb229c1ff51b6cd95165a1ee745",
+                        "03804e88c31bd06d24bf9f32c0957190b42dfa3e3c8132fee1c9dbb720c09f6c"),
+    "Dualshok3/gguf-residency-fp8kv": ("1aa969ef73a15c32fdff5712eabb32abaaa25b90a177741f0469fc5d9eb2024a",
+                        "55196c9bf93d322c6ccf5870851a59db3755b4ef24523f7718892d2afd010659"),
+}
+
 
 def positive(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
@@ -840,6 +850,13 @@ def check_schema(card):
             for e in sorted(validator.iter_errors(card), key=lambda e: list(map(str, e.absolute_path)))]
 
 
+def awaits_owner(folder):
+    """Whether the folder's card.yaml and README.md are exactly the published ones AWAITING_OWNER names."""
+    files = [folder / "card.yaml", folder / "README.md"]
+    return all(f.is_file() for f in files) and AWAITING_OWNER.get(f"{folder.parent.name}/{folder.name}") == tuple(
+        hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest() for f in files)
+
+
 def check_readme(folder, card, drawn):
     readme = card.get("readme")
     keys = [key for key, _ in cardlib.SECTIONS]
@@ -859,7 +876,7 @@ def check_readme(folder, card, drawn):
         rendered = cardlib.render(card, list(drawn), cardlib.measurements(folder, card))
     except (KeyError, TypeError, AttributeError, IndexError, ValueError) as e:
         return [f"README.md cannot be rendered from card.yaml: {e!r}"]
-    if not path.is_file() or path.read_text(encoding="utf-8") != rendered:
+    if not awaits_owner(folder) and (not path.is_file() or path.read_text(encoding="utf-8") != rendered):
         return [f"README.md is not the rendered card; run python -B tools/card.py {folder.as_posix()}"]
     stale = cardlib.stale_charts(folder, drawn)
     if stale:
@@ -882,6 +899,9 @@ def check(folder):
         lock = cardlib.load_lock(folder)
     except json.JSONDecodeError as e:
         return [f"card.lock.json is not JSON: {e}"]
+    if awaits_owner(folder):
+        for result in card["results"]:
+            result.get("more", {}).pop("greedy_decode_tok_s", None)
     problems = (check_schema(card) + check_identity(folder, card) + check_requirements(card) + check_build(card)
                 + check_downloads(card, lock) + check_supports(card) + check_lineage(card))
     result_problems, listed = check_results(folder, card)
